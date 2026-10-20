@@ -1,0 +1,11 @@
+.git
+.gitignore
+android
+_dev_server.php
+_test_flujo.py
+_doc_extract.txt
+nul
+*.md
+database/respaldo_esquema_anterior.sql
+storage/importaciones/*
+storage/exportados/*

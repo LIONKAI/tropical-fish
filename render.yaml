@@ -1,0 +1,24 @@
+# Blueprint de Render — servicio web Docker.
+# NOTA: Render no ofrece MySQL gestionado. Configura una base MySQL
+# externa (Railway, Aiven, Clever Cloud u otro) y pasa sus credenciales
+# como variables de entorno.
+
+services:
+  - type: web
+    name: tropical-fish
+    runtime: docker
+    plan: free
+    healthCheckPath: /login
+    envVars:
+      - key: DB_HOST
+        sync: false        # host del MySQL externo
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: tropical_fish_db
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false        # secreto, se ingresa en el panel de Render
+      - key: DB_SSL_CA
+        value: /var/www/html/config/aiven-ca.pem

@@ -1,0 +1,22 @@
+# Archivos de desarrollo local
+_dev_server.php
+_test_flujo.py
+nul
+
+# Compilación del APK (regenerable con android/build_apk.py)
+android/build/
+android/compiled_res/
+android/classes/
+android/*.keystore
+android/*.jks
+
+# Datos subidos / exportados en runtime
+storage/importaciones/*
+storage/exportados/*
+!storage/importaciones/.gitkeep
+!storage/exportados/.gitkeep
+
+# SO / editor
+Thumbs.db
+.DS_Store
+*.log
