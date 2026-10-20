@@ -1,8 +1,9 @@
 # Tropical Fish Acuario — imagen PHP 8 + Apache para Render/Railway/VPS
 FROM php:8.3-apache
 
-# Extensión MySQL + mod_rewrite (el .htaccess raíz dirige todo a /public)
-RUN docker-php-ext-install pdo pdo_mysql \
+# Extensiones: pdo_mysql (BD), mbstring (texto UTF-8 en formularios/CSV)
+# + mod_rewrite (el .htaccess raíz dirige todo a /public)
+RUN docker-php-ext-install pdo pdo_mysql mbstring \
     && a2enmod rewrite headers
 
 # El proyecto vive en /var/www/html; Apache expone solo /public
