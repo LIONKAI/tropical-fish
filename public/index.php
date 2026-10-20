@@ -107,4 +107,24 @@ $router->get('/reportes/historial-ventas',   'ReporteController@historialVentas'
 $router->get('/reportes/retiros-lote',       'ReporteController@retirosLote');
 $router->get('/reportes/control-especial',   'ReporteController@controlEspecial');
 
-$router->dispatch();
+try {
+    $router->dispatch();
+} catch (Throwable $e) {
+    // Registrar el error real (visible en los logs del servidor/Render)
+    error_log('[TropicalFish] ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+    http_response_code(500);
+    if (APP_DEBUG) {
+        echo '<pre style="padding:20px">' . htmlspecialchars((string) $e) . '</pre>';
+    } else {
+        $base = htmlspecialchars($router->url(''));
+        echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'
+            . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<title>Error — Tropical Fish</title></head><body style="font-family:sans-serif;'
+            . 'display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;'
+            . 'background:#04182E;color:#fff;text-align:center"><div>'
+            . '<h1 style="font-size:3rem;margin:0">Error interno</h1>'
+            . '<p>Ocurrió un problema al procesar su solicitud. Intente de nuevo.</p>'
+            . '<a href="' . $base . '/" style="color:#7FD4FF">Volver al inicio</a>'
+            . '</div></body></html>';
+    }
+}
