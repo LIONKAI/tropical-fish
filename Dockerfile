@@ -3,7 +3,11 @@ FROM php:8.3-apache
 
 # Extensiones: pdo_mysql (BD), mbstring (texto UTF-8 en formularios/CSV)
 # + mod_rewrite (el .htaccess raíz dirige todo a /public)
-RUN docker-php-ext-install pdo pdo_mysql mbstring \
+# libonig-dev es requisito de mbstring (compilación y runtime)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libonig-dev \
+    && docker-php-ext-install pdo pdo_mysql mbstring \
+    && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite headers
 
 # El proyecto vive en /var/www/html; Apache expone solo /public
