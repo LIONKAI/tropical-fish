@@ -20,5 +20,6 @@ services:
         sync: false
       - key: DB_PASS
         sync: false        # secreto, se ingresa en el panel de Render
-      - key: DB_SSL_CA
-        value: /var/www/html/config/aiven-ca.pem
+      # Opcional: si subes el ca.pem de Aiven a config/, pon su ruta aquí
+      # - key: DB_SSL_CA
+      #   value: /var/www/html/config/aiven-ca.pem
