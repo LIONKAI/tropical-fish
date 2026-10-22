@@ -30,6 +30,12 @@ C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe -S localhost:8080 _dev_serv
 ```
 → `http://localhost:8080/`
 
+Si MySQL no está corriendo, iniciarlo manualmente (datadir real es `mysql-8.4`):
+
+```
+C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld.exe --datadir=C:\laragon\data\mysql-8.4 --console
+```
+
 ## Credenciales iniciales
 
 | Usuario | Contraseña | Rol |
