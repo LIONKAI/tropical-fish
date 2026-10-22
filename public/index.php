@@ -116,7 +116,7 @@ try {
     if (APP_DEBUG) {
         echo '<pre style="padding:20px">' . htmlspecialchars((string) $e) . '</pre>';
     } else {
-        $base = htmlspecialchars($router->url(''));
+        $base = htmlspecialchars(rtrim($router->url(''), '/') ?: '/');
         echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>Error — Tropical Fish</title></head><body style="font-family:sans-serif;'

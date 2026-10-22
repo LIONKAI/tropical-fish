@@ -69,7 +69,15 @@ body {
 }
 .menu a:hover { background: rgba(255,255,255,.08); color: #fff; }
 .menu a.activo { background: rgba(53,208,197,.15); border-left-color: var(--aqua); color: #fff; }
-.menu .ico { width: 20px; text-align: center; opacity: .9; }
+.menu .ico {
+    width: 20px; display: inline-flex; align-items: center;
+    justify-content: center; opacity: .9; flex-shrink: 0;
+}
+.menu .ico svg {
+    width: 18px; height: 18px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
 .menu-sep {
     padding: 14px 18px 6px; font-size: .68rem;
     text-transform: uppercase; letter-spacing: .12em; color: #7fa8c9;
