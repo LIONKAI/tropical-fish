@@ -32,33 +32,33 @@ $activo = function (string $seg) use ($uri) {
         </div>
         <nav class="menu">
             <a href="<?= $url('') ?>" class="<?= $uri === $url('') || $uri === $url('') . '/' ? 'activo' : '' ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Panel
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Panel
             </a>
             <a href="<?= $url('ventas') ?>" class="<?= $activo('ventas') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><circle cx="10" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 3h2l2.4 12h9.8l1.8-9H5.7"/></svg></span> Ventas
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 3h2l2.4 12h9.8l1.8-9H5.7"/></svg></span> Ventas
             </a>
             <a href="<?= $url('productos') ?>" class="<?= $activo('productos') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><path d="M5.5 12C8 8 12 6 16 6c2.5 0 4.5 2.5 6 6-1.5 3.5-3.5 6-6 6-4 0-8-2-10.5-6z"/><path d="M5.5 12 2 8.5v7z"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span> Inventario
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12C8 8 12 6 16 6c2.5 0 4.5 2.5 6 6-1.5 3.5-3.5 6-6 6-4 0-8-2-10.5-6z"/><path d="M5.5 12 2 8.5v7z"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span> Inventario
             </a>
             <a href="<?= $url('lotes') ?>" class="<?= $activo('lotes') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span> Lotes de peces
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span> Lotes de peces
             </a>
             <a href="<?= $url('clientes') ?>" class="<?= $activo('clientes') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Clientes
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Clientes
             </a>
             <?php if ($esAdmin): ?>
             <div class="menu-sep">Administración</div>
             <a href="<?= $url('proveedores') ?>" class="<?= $activo('proveedores') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="14" height="11" rx="1"/><path d="M15 9h4l4 4v3h-8V9z"/><circle cx="6" cy="19" r="1.7"/><circle cx="18" cy="19" r="1.7"/></svg></span> Proveedores
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="14" height="11" rx="1"/><path d="M15 9h4l4 4v3h-8V9z"/><circle cx="6" cy="19" r="1.7"/><circle cx="18" cy="19" r="1.7"/></svg></span> Proveedores
             </a>
             <a href="<?= $url('entradas') ?>" class="<?= $activo('entradas') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/><path d="M3.3 7.3 12 12l8.7-4.7"/><path d="M12 12v10"/></svg></span> Entradas
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/><path d="M3.3 7.3 12 12l8.7-4.7"/><path d="M12 12v10"/></svg></span> Entradas
             </a>
             <a href="<?= $url('reportes') ?>" class="<?= $activo('reportes') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span> Reportes
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/></svg></span> Reportes
             </a>
             <a href="<?= $url('usuarios') ?>" class="<?= $activo('usuarios') ?>">
-                <span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2"/><path d="M17 3.5a4 4 0 0 1 0 7"/><path d="M21.5 21v-2a7 7 0 0 0-3.5-6"/></svg></span> Usuarios
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2"/><path d="M17 3.5a4 4 0 0 1 0 7"/><path d="M21.5 21v-2a7 7 0 0 0-3.5-6"/></svg></span> Usuarios
             </a>
             <?php endif; ?>
         </nav>

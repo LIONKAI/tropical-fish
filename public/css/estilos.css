@@ -71,13 +71,10 @@ body {
 .menu a.activo { background: rgba(53,208,197,.15); border-left-color: var(--aqua); color: #fff; }
 .menu .ico {
     width: 20px; display: inline-flex; align-items: center;
-    justify-content: center; opacity: .9; flex-shrink: 0;
+    justify-content: center; flex-shrink: 0; color: #fff;
 }
-.menu .ico svg {
-    width: 18px; height: 18px;
-    fill: none; stroke: currentColor;
-    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-}
+.menu .ico svg { width: 18px; height: 18px; }
+.menu a:hover .ico, .menu a.activo .ico { color: var(--aqua); }
 .menu-sep {
     padding: 14px 18px 6px; font-size: .68rem;
     text-transform: uppercase; letter-spacing: .12em; color: #7fa8c9;
