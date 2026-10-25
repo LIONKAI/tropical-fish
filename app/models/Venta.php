@@ -1,116 +1,98 @@
 <?php
 
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
 class Venta extends Model
 {
+    protected $table = 'ventas';
+
+    public $timestamps = false;
+
+    protected $fillable = ['usuario_id', 'cliente_id', 'forma_pago', 'canal', 'total'];
+
     /**
      * Registra la venta dentro de una transacción (RF-08 a RF-11).
      * Si un producto no tiene stock, el trigger trg_detventa_bi
      * lanza error y se revierte todo: nunca queda una venta a medias.
      */
-    public function registrar(array $cabecera, array $lineas): int
+    public static function registrar(array $cabecera, array $lineas): int
     {
-        $this->db->beginTransaction();
-        try {
-            $this->db->prepare(
-                "INSERT INTO ventas (usuario_id, cliente_id, forma_pago, canal)
-                 VALUES (:usr, :cli, :pago, :canal)"
-            )->execute([
-                ':usr'   => $cabecera['usuario_id'],
-                ':cli'   => $cabecera['cliente_id'] ?: null,
-                ':pago'  => $cabecera['forma_pago'],
-                ':canal' => $cabecera['canal'],
+        return DB::transaction(function () use ($cabecera, $lineas) {
+            $ventaId = DB::table('ventas')->insertGetId([
+                'usuario_id' => $cabecera['usuario_id'],
+                'cliente_id' => $cabecera['cliente_id'] ?: null,
+                'forma_pago' => $cabecera['forma_pago'],
+                'canal' => $cabecera['canal'],
             ]);
-            $ventaId = (int) $this->db->lastInsertId();
 
-            $st = $this->db->prepare(
-                "INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario, subtotal)
-                 VALUES (:vta, :prod, :cant, :precio, :sub)"
-            );
             foreach ($lineas as $l) {
-                $st->execute([
-                    ':vta'    => $ventaId,
-                    ':prod'   => $l['producto_id'],
-                    ':cant'   => $l['cantidad'],
-                    ':precio' => $l['precio_unitario'],
-                    ':sub'    => $l['cantidad'] * $l['precio_unitario'],
+                DB::table('detalle_ventas')->insert([
+                    'venta_id' => $ventaId,
+                    'producto_id' => $l['producto_id'],
+                    'cantidad' => $l['cantidad'],
+                    'precio_unitario' => $l['precio_unitario'],
+                    'subtotal' => $l['cantidad'] * $l['precio_unitario'],
                 ]);
             }
-            $this->db->commit();
+
             return $ventaId;
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            throw $e;
-        }
+        });
     }
 
-    public function listar(array $filtros = []): array
+    public static function listar(array $filtros = []): array
     {
-        $sql = "SELECT v.*, u.nombre AS usuario, cl.nombre AS cliente,
-                       (SELECT COUNT(*) FROM detalle_ventas d WHERE d.venta_id = v.id) AS lineas
-                  FROM ventas v
-                  JOIN usuarios u ON u.id = v.usuario_id
-                  LEFT JOIN clientes cl ON cl.id = v.cliente_id
-                 WHERE 1=1";
-        $p = [];
-        if (!empty($filtros['desde'])) {
-            $sql .= " AND DATE(v.fecha) >= :desde";
-            $p[':desde'] = $filtros['desde'];
+        $q = DB::table('ventas as v')
+            ->join('usuarios as u', 'u.id', '=', 'v.usuario_id')
+            ->leftJoin('clientes as cl', 'cl.id', '=', 'v.cliente_id')
+            ->select('v.*', 'u.nombre as usuario', 'cl.nombre as cliente')
+            ->selectRaw('(SELECT COUNT(*) FROM detalle_ventas d WHERE d.venta_id = v.id) AS lineas');
+        if (! empty($filtros['desde'])) {
+            $q->whereDate('v.fecha', '>=', $filtros['desde']);
         }
-        if (!empty($filtros['hasta'])) {
-            $sql .= " AND DATE(v.fecha) <= :hasta";
-            $p[':hasta'] = $filtros['hasta'];
+        if (! empty($filtros['hasta'])) {
+            $q->whereDate('v.fecha', '<=', $filtros['hasta']);
         }
-        if (!empty($filtros['forma_pago'])) {
-            $sql .= " AND v.forma_pago = :pago";
-            $p[':pago'] = $filtros['forma_pago'];
+        if (! empty($filtros['forma_pago'])) {
+            $q->where('v.forma_pago', $filtros['forma_pago']);
         }
-        if (!empty($filtros['canal'])) {
-            $sql .= " AND v.canal = :canal";
-            $p[':canal'] = $filtros['canal'];
+        if (! empty($filtros['canal'])) {
+            $q->where('v.canal', $filtros['canal']);
         }
-        $sql .= " ORDER BY v.fecha DESC LIMIT 500";
-        $st = $this->db->prepare($sql);
-        $st->execute($p);
-        return $st->fetchAll();
+
+        return $q->orderByDesc('v.fecha')->limit(500)->get()->all();
     }
 
-    public function obtener(int $id): ?array
+    public static function obtenerCompleta(int $id): ?object
     {
-        $st = $this->db->prepare(
-            "SELECT v.*, u.nombre AS usuario, cl.nombre AS cliente, cl.telefono AS cliente_telefono
-               FROM ventas v
-               JOIN usuarios u ON u.id = v.usuario_id
-               LEFT JOIN clientes cl ON cl.id = v.cliente_id
-              WHERE v.id = :id"
-        );
-        $st->execute([':id' => $id]);
-        return $st->fetch() ?: null;
+        return DB::table('ventas as v')
+            ->join('usuarios as u', 'u.id', '=', 'v.usuario_id')
+            ->leftJoin('clientes as cl', 'cl.id', '=', 'v.cliente_id')
+            ->where('v.id', $id)
+            ->first(['v.*', 'u.nombre as usuario', 'cl.nombre as cliente', 'cl.telefono as cliente_telefono']);
     }
 
-    public function detalle(int $id): array
+    public static function detalle(int $id): array
     {
-        $st = $this->db->prepare(
-            "SELECT d.*, p.codigo, p.nombre, p.unidad
-               FROM detalle_ventas d JOIN productos p ON p.id = d.producto_id
-              WHERE d.venta_id = :id"
-        );
-        $st->execute([':id' => $id]);
-        return $st->fetchAll();
+        return DB::table('detalle_ventas as d')
+            ->join('productos as p', 'p.id', '=', 'd.producto_id')
+            ->where('d.venta_id', $id)
+            ->get(['d.*', 'p.codigo', 'p.nombre', 'p.unidad'])
+            ->all();
     }
 
-    public function totalDelDia(): float
+    public static function totalDelDia(): float
     {
-        return (float) $this->db->query(
-            "SELECT IFNULL(SUM(total),0) FROM ventas WHERE DATE(fecha) = CURDATE()"
-        )->fetchColumn();
+        return (float) DB::table('ventas')->whereDate('fecha', today())->sum('total');
     }
 
-    public function ventasDelMes(): array
+    public static function ventasDelMes(): object
     {
-        return $this->db->query(
-            "SELECT COUNT(*) AS numero, IFNULL(SUM(total),0) AS monto
-               FROM ventas
-              WHERE DATE_FORMAT(fecha,'%Y-%m') = DATE_FORMAT(NOW(),'%Y-%m')"
-        )->fetch();
+        return DB::table('ventas')
+            ->whereRaw("DATE_FORMAT(fecha,'%Y-%m') = DATE_FORMAT(NOW(),'%Y-%m')")
+            ->selectRaw('COUNT(*) AS numero, IFNULL(SUM(total),0) AS monto')
+            ->first();
     }
 }

@@ -5,10 +5,10 @@ Proyecto de grado — UNIFRANZ, Ingeniería de Sistemas (2026).
 
 ## Stack
 
-- **PHP 8** orientado a objetos, patrón **MVC** propio (sin framework)
-- **MySQL 8** (InnoDB) — 14 tablas, 8 triggers, 5 vistas
-- **HTML5 + CSS3 + JavaScript** puros, diseño responsivo propio
-- Servidor: **Apache** (Laragon) — funciona sin internet (servidor en el local)
+- **Laravel 12** (PHP 8.2+) — routing, middleware, Blade, Eloquent, validación, CSRF
+- **MySQL 8** (InnoDB) — 14 tablas, 8 triggers, 5 vistas (esquema en `database/tropical_fish_db.sql`)
+- **HTML5 + CSS3 + JavaScript** puros, diseño responsivo propio (sin frameworks CSS ni CDNs)
+- Servidor local: **Apache** (Laragon) o `php artisan serve` — funciona sin internet
 
 ## Cómo ejecutar
 
@@ -19,22 +19,23 @@ Proyecto de grado — UNIFRANZ, Ingeniería de Sistemas (2026).
    ```
    C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe -u root < database\tropical_fish_db.sql
    ```
-3. Entrar por cualquiera de estas URLs:
-   - `http://tropical_fish.test/` (vhost automático de Laragon)
-   - `http://localhost/tropical_fish/` (sin vhost)
+3. Configurar `.env` (ya viene listo para Laragon: `DB_HOST=127.0.0.1`,
+   `DB_DATABASE=tropical_fish_db`, `DB_USERNAME=root`, `DB_PASSWORD=` vacío).
+4. Entrar por cualquiera de estas URLs:
+   - `http://tropical_fish.test/` (vhost automático de Laragon; el `.htaccess`
+     de la raíz redirige a `public/`)
+   - `http://localhost/tropical_fish/`
 
-### Sin Laragon (prueba rápida)
-
-```
-C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe -S localhost:8080 _dev_server.php
-```
-→ `http://localhost:8080/`
-
-Si MySQL no está corriendo, iniciarlo manualmente (datadir real es `mysql-8.4`):
+### Sin Apache (desarrollo rápido)
 
 ```
-C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld.exe --datadir=C:\laragon\data\mysql-8.4 --console
+php artisan serve --host=0.0.0.0 --port=8080
 ```
+→ `http://localhost:8080/` (o la IP del equipo para el teléfono).
+
+### Dependencias
+
+`vendor/` ya está instalado. Si falta: `composer install`.
 
 ## Credenciales iniciales
 
@@ -44,21 +45,34 @@ C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld.exe --datadir=C:\laragon\data
 
 Cámbiala después del primer ingreso (Usuarios → Editar).
 
-## Estructura (según documento de diseño)
+## Estructura
 
 ```
-/public          Punto de entrada único (index.php), css, js, img — único dir. expuesto
-/app/controllers AuthController, UsuarioController, ProductoController, ProveedorController,
-                 EntradaController, ImportacionController, VentaController, ClienteController,
-                 LoteController, ReporteController, DashboardController
-/app/models      Usuario, Categoria, Producto, Proveedor, EntradaMercaderia, LotePeces,
-                 Tratamiento, RetiroLote, Cliente, Venta, Reporte
-/app/views       Plantillas PHP por módulo + layout.php común
-/core            Router, Controller, Model, Conexion (PDO), Session
-/config          config.php (app) y database.php (credenciales MySQL)
-/storage         importaciones/ (CSV subidos) y exportados/
-/database        tropical_fish_db.sql (esquema + triggers + vistas + seed)
+/public          Document root (index.php, .htaccess, css, js, img, manifest, sw.js)
+/app/Http/Controllers  AuthController, DashboardController, UsuarioController,
+                       ProductoController, ProveedorController, EntradaController,
+                       ImportacionController, VentaController, ClienteController,
+                       LoteController, ReporteController
+/app/Http/Middleware   RequiereAdministrador (rol admin), RegistrarSesionDb
+                       (bitácora de sesiones en la tabla `sesiones`)
+/app/Models      Usuario, Categoria, Producto, Proveedor, EntradaMercaderia,
+                 LotePeces, Tratamiento, RetiroLote, Cliente, Venta, Reporte
+/resources/views       Layouts + vistas Blade por módulo (@csrf en formularios)
+/routes/web.php        Todas las rutas; grupos `auth`, `sesion.db` y `admin`
+/config          Configuración Laravel (app, database, auth, session…)
+/database        tropical_fish_db.sql (esquema + triggers + vistas + seed) y seeders
+/storage         importaciones CSV (app/importaciones), sesiones, logs, caché
+/android         App Android WebView (compilable sin Gradle: build_apk.py)
 ```
+
+## Autenticación
+
+- Guard `web` de Laravel sobre el modelo `App\Models\Usuario` (tabla `usuarios`).
+- La columna de contraseña es `clave_hash` (`getAuthPasswordName()`).
+- Middleware `auth` protege todo; `admin` limita módulos de administrador.
+- `RegistrarSesionDb` registra la actividad en la tabla `sesiones`
+  (visible en Usuarios → Sesiones).
+- Timeout de sesión: `SESSION_LIFETIME` en `.env` (30 min por defecto).
 
 ## Reglas de negocio implementadas en triggers (BD)
 
@@ -74,7 +88,16 @@ Cámbiala después del primer ingreso (Usuarios → Editar).
 - **Administrador**: todo (usuarios, productos, proveedores, entradas, lotes,
   tratamientos, reportes, importación CSV).
 - **Vendedor**: login, consultar inventario, registrar ventas e historial,
-  registrar retiros de unidades de lotes, clientes.
+  registrar retiros de unidades de lotes, clientes. (Las rutas de administrador
+  devuelven 403.)
+
+## MySQL local apagado
+
+Si el servidor MySQL de Laragon no está corriendo:
+
+```
+C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld.exe --datadir=C:\laragon\data\mysql-8.4
+```
 
 ## Pruebas
 
@@ -89,10 +112,8 @@ python _test_flujo.py   # requiere el servidor corriendo en :8080
 
 ### Red local (mismo Wi-Fi)
 
-El servidor de prueba escucha en toda la red:
-
 ```
-C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe -S 0.0.0.0:8080 _dev_server.php
+php artisan serve --host=0.0.0.0 --port=8080
 ```
 
 Desde el teléfono: `http://192.168.0.5:8080/` (IP del equipo por Wi-Fi).
@@ -125,46 +146,33 @@ menú → **"Agregar a pantalla de inicio"** / **"Instalar app"**.
 ### App Android (APK WebView)
 
 Proyecto en `android/` compilado sin Gradle (aapt2 + javac + d8 + apksigner).
-APK listo en `android/build/tropical_fish.apk` (firmado con clave de
-depuración). Para instalar:
-
-- Copiar el APK al teléfono y abrirlo, o
-- `adb install android\build\tropical_fish.apk`
-
-Al abrirlo pide la **URL del servidor** (guardada en el teléfono; se puede
-cambiar desde el menú "Cambiar servidor"). En el local:
-`http://192.168.0.5:8080` — fuera: la URL de ngrok o Render.
-
-Soporta subir archivos (importación CSV), descargas (exportación de
-reportes) y navegación con el botón atrás. Para recompilar:
-
-```
-python android\build_apk.py
-```
+Para instalar: copiar el APK al teléfono o `adb install android\build\tropical_fish.apk`.
+Al abrirlo pide la **URL del servidor**. Para recompilar: `python android\build_apk.py`.
 
 ### Despliegue en Render
 
-`Dockerfile` + `render.yaml` incluidos. Pasos:
+`Dockerfile` (multi-etapa: Composer + php:8.3-apache, docroot en `public/`)
++ `render.yaml` incluidos. Pasos:
 
-1. **MySQL externo** — Render no tiene MySQL gestionado. Crear uno en
-   Railway, Aiven u otro proveedor, importar `database/tropical_fish_db.sql`.
+1. **MySQL externo** — Render no tiene MySQL gestionado. Usar Aiven u otro
+   proveedor, importar `database/tropical_fish_db.sql`.
 2. Subir el repo a GitHub.
 3. En Render: **New → Blueprint** → conectar el repo (usa `render.yaml`)
    o **New → Web Service → Docker**.
-4. Configurar variables de entorno: `DB_HOST`, `DB_PORT`, `DB_NAME`,
-   `DB_USER`, `DB_PASS` (las lee `config/database.php`; en local sigue
-   usando Laragon por defecto).
+4. Variables de entorno: las del `render.yaml`, con `APP_KEY`
+   (generar con `php artisan key:generate --show`), `DB_HOST`, `DB_PORT`,
+   `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
 5. Render da URL `https://tropical-fish.onrender.com` — usarla en el APK.
 
 Notas: el plan free de Render hiberna el servicio (la primera carga tarda
-~50s) y el disco es efímero — los CSV de `storage/` se pierden al
-reiniciar (los datos de la BD no se ven afectados).
+~50s) y el disco es efímero — los CSV de `storage/app/importaciones` se
+pierden al reiniciar (los datos de la BD no se ven afectados).
 
 ## Notas
 
-- El archivo `database/respaldo_esquema_anterior.sql` conserva la tabla
-  `bajas_peces` de un prototipo anterior que existía en la BD (respaldo).
-- Reportes se exportan a CSV (compatible con Excel, con BOM UTF-8) e imprimen
-  con `window.print()` (guardar como PDF desde el diálogo del navegador).
-- `_dev_server.php` y `_test_flujo.py` son solo de desarrollo/prueba;
-  en producción usar Apache (Laragon o el Dockerfile).
+- El esquema de BD **no** se migra con `php artisan migrate`: es fijo y viene
+  del archivo SQL (los triggers son parte de las reglas de negocio).
+- Reportes se exportan a CSV (`?exportar=csv`, con BOM UTF-8 y `;`) e imprimen
+  con `window.print()`.
+- Formateo de código: `vendor/bin/pint --dirty` (o `vendor/bin/pint app routes`).
+</content>

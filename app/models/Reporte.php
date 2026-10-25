@@ -1,71 +1,75 @@
 <?php
 
-class Reporte extends Model
+namespace App\Models;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Consultas de reportes sobre las vistas de la base de datos
+ * (RF-02, RF-12, RF-17, RF-18, RF-19). No es una tabla: usa el
+ * query builder directamente.
+ */
+class Reporte
 {
     /** Productos más vendidos, con filtro opcional por periodo (RF-17). */
-    public function masVendidos(?string $desde = null, ?string $hasta = null): array
+    public static function masVendidos(?string $desde = null, ?string $hasta = null): array
     {
-        $sql = "SELECT p.codigo, p.nombre, c.nombre AS categoria,
-                       SUM(dv.cantidad)            AS unidades_vendidas,
-                       COUNT(DISTINCT dv.venta_id) AS numero_ventas,
-                       SUM(dv.subtotal)            AS monto_total
-                  FROM detalle_ventas dv
-                  JOIN ventas v     ON v.id = dv.venta_id
-                  JOIN productos p  ON p.id = dv.producto_id
-                  JOIN categorias c ON c.id = p.categoria_id
-                 WHERE 1=1";
-        $p = [];
-        if ($desde) { $sql .= " AND DATE(v.fecha) >= :desde"; $p[':desde'] = $desde; }
-        if ($hasta) { $sql .= " AND DATE(v.fecha) <= :hasta"; $p[':hasta'] = $hasta; }
-        $sql .= " GROUP BY p.id, p.codigo, p.nombre, c.nombre
-                  ORDER BY unidades_vendidas DESC LIMIT 100";
-        $st = $this->db->prepare($sql);
-        $st->execute($p);
-        return $st->fetchAll();
+        $q = DB::table('detalle_ventas as dv')
+            ->join('ventas as v', 'v.id', '=', 'dv.venta_id')
+            ->join('productos as p', 'p.id', '=', 'dv.producto_id')
+            ->join('categorias as c', 'c.id', '=', 'p.categoria_id')
+            ->select('p.codigo', 'p.nombre', 'c.nombre as categoria')
+            ->selectRaw('SUM(dv.cantidad) AS unidades_vendidas')
+            ->selectRaw('COUNT(DISTINCT dv.venta_id) AS numero_ventas')
+            ->selectRaw('SUM(dv.subtotal) AS monto_total')
+            ->groupBy('p.id', 'p.codigo', 'p.nombre', 'c.nombre')
+            ->orderByDesc('unidades_vendidas')
+            ->limit(100);
+        if ($desde) {
+            $q->whereDate('v.fecha', '>=', $desde);
+        }
+        if ($hasta) {
+            $q->whereDate('v.fecha', '<=', $hasta);
+        }
+
+        return $q->get()->all();
     }
 
     /** Stock crítico (RF-02, RF-18). */
-    public function stockCritico(): array
+    public static function stockCritico(): array
     {
-        return $this->db->query("SELECT * FROM v_stock_critico")->fetchAll();
+        return DB::table('v_stock_critico')->get()->all();
     }
 
     /** Historial de ventas con filtros (RF-12). */
-    public function historialVentas(array $filtros): array
+    public static function historialVentas(array $filtros): array
     {
-        $sql = "SELECT * FROM v_historial_ventas WHERE 1=1";
-        $p = [];
-        if (!empty($filtros['desde'])) {
-            $sql .= " AND dia >= :desde";
-            $p[':desde'] = $filtros['desde'];
+        $q = DB::table('v_historial_ventas');
+        if (! empty($filtros['desde'])) {
+            $q->where('dia', '>=', $filtros['desde']);
         }
-        if (!empty($filtros['hasta'])) {
-            $sql .= " AND dia <= :hasta";
-            $p[':hasta'] = $filtros['hasta'];
+        if (! empty($filtros['hasta'])) {
+            $q->where('dia', '<=', $filtros['hasta']);
         }
-        if (!empty($filtros['forma_pago'])) {
-            $sql .= " AND forma_pago = :pago";
-            $p[':pago'] = $filtros['forma_pago'];
+        if (! empty($filtros['forma_pago'])) {
+            $q->where('forma_pago', $filtros['forma_pago']);
         }
-        if (!empty($filtros['canal'])) {
-            $sql .= " AND canal = :canal";
-            $p[':canal'] = $filtros['canal'];
+        if (! empty($filtros['canal'])) {
+            $q->where('canal', $filtros['canal']);
         }
-        $sql .= " ORDER BY fecha DESC";
-        $st = $this->db->prepare($sql);
-        $st->execute($p);
-        return $st->fetchAll();
+
+        return $q->orderByDesc('fecha')->get()->all();
     }
 
     /** Unidades retiradas por lote (RF-19). */
-    public function retirosPorLote(): array
+    public static function retirosPorLote(): array
     {
-        return $this->db->query("SELECT * FROM v_retiros_por_lote")->fetchAll();
+        return DB::table('v_retiros_por_lote')->get()->all();
     }
 
     /** Productos con control especial / SENASAG (RF-07). */
-    public function controlEspecial(): array
+    public static function controlEspecial(): array
     {
-        return $this->db->query("SELECT * FROM v_productos_control_especial")->fetchAll();
+        return DB::table('v_productos_control_especial')->get()->all();
     }
 }

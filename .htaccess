@@ -1,10 +1,6 @@
+# Redirige todo al documento raíz público de Laravel.
+# Útil cuando el vhost apunta a la carpeta del proyecto (p. ej. Laragon).
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Todo lo que no apunte ya a /public se reescribe hacia /public
-    RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
-
-# Proteger archivos sensibles del proyecto
-<FilesMatch "\.(sql|md|log)$">
-    Require all denied
-</FilesMatch>

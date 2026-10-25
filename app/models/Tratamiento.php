@@ -1,26 +1,31 @@
 <?php
 
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
 class Tratamiento extends Model
 {
-    public function registrar(array $d): int
+    protected $table = 'tratamientos';
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'lote_id', 'usuario_id', 'fecha_inicio', 'fecha_fin',
+        'sintomas', 'producto_aplicado', 'dosis', 'observaciones',
+    ];
+
+    public static function registrar(array $d): int
     {
-        $st = $this->db->prepare(
-            "INSERT INTO tratamientos
-                (lote_id, usuario_id, fecha_inicio, fecha_fin,
-                 sintomas, producto_aplicado, dosis, observaciones)
-             VALUES
-                (:lote, :usr, :ini, :fin, :sint, :prod, :dosis, :obs)"
-        );
-        $st->execute([
-            ':lote'  => $d['lote_id'],
-            ':usr'   => $d['usuario_id'],
-            ':ini'   => $d['fecha_inicio'],
-            ':fin'   => $d['fecha_fin'] ?: null,
-            ':sint'  => $d['sintomas'] ?: null,
-            ':prod'  => $d['producto_aplicado'],
-            ':dosis' => $d['dosis'] ?: null,
-            ':obs'   => $d['observaciones'] ?: null,
-        ]);
-        return (int) $this->db->lastInsertId();
+        return static::create([
+            'lote_id' => $d['lote_id'],
+            'usuario_id' => $d['usuario_id'],
+            'fecha_inicio' => $d['fecha_inicio'],
+            'fecha_fin' => $d['fecha_fin'] ?: null,
+            'sintomas' => $d['sintomas'] ?: null,
+            'producto_aplicado' => $d['producto_aplicado'],
+            'dosis' => $d['dosis'] ?: null,
+            'observaciones' => $d['observaciones'] ?: null,
+        ])->id;
     }
 }

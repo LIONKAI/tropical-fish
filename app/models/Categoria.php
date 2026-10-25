@@ -1,25 +1,47 @@
 <?php
 
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
 class Categoria extends Model
 {
-    public function listar(bool $soloActivas = false): array
+    protected $table = 'categorias';
+
+    public $timestamps = false;
+
+    protected $fillable = ['nombre', 'maneja_lotes', 'activo'];
+
+    protected function casts(): array
     {
-        $sql = "SELECT * FROM categorias" . ($soloActivas ? " WHERE activo = 1" : "") . " ORDER BY nombre";
-        return $this->db->query($sql)->fetchAll();
+        return [
+            'maneja_lotes' => 'boolean',
+            'activo' => 'boolean',
+        ];
     }
 
-    public function crear(string $nombre, bool $manejaLotes): int
+    public static function listar(bool $soloActivas = false): Collection
     {
-        $st = $this->db->prepare(
-            "INSERT INTO categorias (nombre, maneja_lotes) VALUES (:n, :m)"
-        );
-        $st->execute([':n' => $nombre, ':m' => $manejaLotes ? 1 : 0]);
-        return (int) $this->db->lastInsertId();
+        $q = static::orderBy('nombre');
+        if ($soloActivas) {
+            $q->where('activo', 1);
+        }
+
+        return $q->get();
     }
 
-    public function cambiarEstado(int $id, bool $activo): void
+    public static function crearCategoria(string $nombre, bool $manejaLotes): self
     {
-        $this->db->prepare("UPDATE categorias SET activo = :a WHERE id = :id")
-            ->execute([':a' => $activo ? 1 : 0, ':id' => $id]);
+        return static::create([
+            'nombre' => $nombre,
+            'maneja_lotes' => $manejaLotes,
+        ]);
+    }
+
+    public function cambiarEstado(bool $activo): void
+    {
+        $this->activo = $activo;
+        $this->save();
     }
 }

@@ -1,25 +1,40 @@
-# Blueprint de Render — servicio web Docker.
-# NOTA: Render no ofrece MySQL gestionado. Configura una base MySQL
-# externa (Railway, Aiven, Clever Cloud u otro) y pasa sus credenciales
-# como variables de entorno.
-
 services:
   - type: web
     name: tropical-fish
     runtime: docker
     plan: free
-    healthCheckPath: /login
     envVars:
+      - key: APP_NAME
+        value: "Tropical Fish Acuario"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        value: https://tropical-fish.onrender.com
+      - key: APP_TIMEZONE
+        value: America/La_Paz
+      - key: APP_KEY
+        sync: false        # pegar la clave generada con `php artisan key:generate --show`
+      - key: LOG_CHANNEL
+        value: stderr      # los errores salen en la pestaña Logs de Render
+      - key: SESSION_DRIVER
+        value: file
+      - key: SESSION_LIFETIME
+        value: "30"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: file
+      - key: DB_CONNECTION
+        value: mysql
       - key: DB_HOST
-        sync: false        # host del MySQL externo
+        value: mysql-29e92a0-unifranz-8a5f.e.aivencloud.com
       - key: DB_PORT
-        value: "3306"
-      - key: DB_NAME
+        value: "13926"
+      - key: DB_DATABASE
         value: tropical_fish_db
-      - key: DB_USER
-        sync: false
-      - key: DB_PASS
-        sync: false        # secreto, se ingresa en el panel de Render
-      # Opcional: si subes el ca.pem de Aiven a config/, pon su ruta aquí
-      # - key: DB_SSL_CA
-      #   value: /var/www/html/config/aiven-ca.pem
+      - key: DB_USERNAME
+        value: avnadmin
+      - key: DB_PASSWORD
+        sync: false        # pegar la contraseña de Aiven (rotar la expuesta)

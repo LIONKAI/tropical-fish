@@ -1,78 +1,103 @@
 <?php
 
-class Usuario extends Model
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Usuario del sistema (tabla `usuarios`).
+ * La contraseña vive en `clave_hash`; el identificador de login es `usuario`.
+ */
+class Usuario extends Authenticatable
 {
-    public function buscarPorUsuario(string $usuario): ?array
+    protected $table = 'usuarios';
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'nombre', 'usuario', 'clave_hash', 'rol', 'activo',
+    ];
+
+    protected $hidden = [
+        'clave_hash',
+    ];
+
+    protected function casts(): array
     {
-        $st = $this->db->prepare("SELECT * FROM usuarios WHERE usuario = :u");
-        $st->execute([':u' => $usuario]);
-        return $st->fetch() ?: null;
+        return [
+            'activo' => 'boolean',
+            'ultimo_acceso' => 'datetime',
+            'creado_en' => 'datetime',
+        ];
     }
 
-    public function listar(): array
+    /** Columna de contraseña para el guard de Laravel (`clave_hash`). */
+    public function getAuthPasswordName(): string
     {
-        return $this->db->query(
-            "SELECT id, nombre, usuario, rol, activo, ultimo_acceso, creado_en
-               FROM usuarios ORDER BY nombre"
-        )->fetchAll();
+        return 'clave_hash';
     }
 
-    public function obtener(int $id): ?array
+    public function esAdmin(): bool
     {
-        $st = $this->db->prepare("SELECT * FROM usuarios WHERE id = :id");
-        $st->execute([':id' => $id]);
-        return $st->fetch() ?: null;
+        return $this->rol === 'administrador';
     }
 
-    public function crear(array $d): int
+    public static function buscarPorUsuario(string $usuario): ?self
     {
-        $st = $this->db->prepare(
-            "INSERT INTO usuarios (nombre, usuario, clave_hash, rol)
-             VALUES (:nombre, :usuario, :hash, :rol)"
-        );
-        $st->execute([
-            ':nombre'  => $d['nombre'],
-            ':usuario' => $d['usuario'],
-            ':hash'    => password_hash($d['clave'], PASSWORD_BCRYPT),
-            ':rol'     => $d['rol'],
+        return static::where('usuario', $usuario)->first();
+    }
+
+    public static function listar(): Collection
+    {
+        return static::orderBy('nombre')->get([
+            'id', 'nombre', 'usuario', 'rol', 'activo', 'ultimo_acceso', 'creado_en',
         ]);
-        return (int) $this->db->lastInsertId();
     }
 
-    public function actualizar(int $id, array $d): void
+    public static function crearUsuario(array $d): self
     {
-        $sql = "UPDATE usuarios SET nombre = :nombre, usuario = :usuario, rol = :rol";
-        $p = [':nombre' => $d['nombre'], ':usuario' => $d['usuario'], ':rol' => $d['rol'], ':id' => $id];
-        if (!empty($d['clave'])) {
-            $sql .= ", clave_hash = :hash";
-            $p[':hash'] = password_hash($d['clave'], PASSWORD_BCRYPT);
+        return static::create([
+            'nombre' => $d['nombre'],
+            'usuario' => $d['usuario'],
+            'clave_hash' => password_hash($d['clave'], PASSWORD_BCRYPT),
+            'rol' => $d['rol'],
+        ]);
+    }
+
+    public function actualizarDatos(array $d): void
+    {
+        $this->nombre = $d['nombre'];
+        $this->usuario = $d['usuario'];
+        $this->rol = $d['rol'];
+        if (! empty($d['clave'])) {
+            $this->clave_hash = password_hash($d['clave'], PASSWORD_BCRYPT);
         }
-        $sql .= " WHERE id = :id";
-        $this->db->prepare($sql)->execute($p);
+        $this->save();
     }
 
-    public function cambiarEstado(int $id, bool $activo): void
+    public function cambiarEstado(bool $activo): void
     {
-        $this->db->prepare("UPDATE usuarios SET activo = :a WHERE id = :id")
-            ->execute([':a' => $activo ? 1 : 0, ':id' => $id]);
-        if (!$activo) {
-            $this->db->prepare("DELETE FROM sesiones WHERE usuario_id = :id")
-                ->execute([':id' => $id]);
+        $this->activo = $activo;
+        $this->save();
+        if (! $activo) {
+            DB::table('sesiones')->where('usuario_id', $this->id)->delete();
         }
     }
 
-    public function marcarAcceso(int $id): void
+    public function marcarAcceso(): void
     {
-        $this->db->prepare("UPDATE usuarios SET ultimo_acceso = NOW() WHERE id = :id")
-            ->execute([':id' => $id]);
+        DB::table('usuarios')->where('id', $this->id)->update(['ultimo_acceso' => now()]);
     }
 
-    public function sesionesActivas(): array
+    /** Sesiones activas registradas en la base de datos (RNF-08). */
+    public static function sesionesActivas(): array
     {
-        return $this->db->query(
-            "SELECT s.id, s.ip, s.ultima_actividad, s.creado_en, u.nombre, u.usuario
-               FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
-              ORDER BY s.ultima_actividad DESC"
-        )->fetchAll();
+        return DB::table('sesiones as s')
+            ->join('usuarios as u', 'u.id', '=', 's.usuario_id')
+            ->orderByDesc('s.ultima_actividad')
+            ->get(['s.id', 's.ip', 's.ultima_actividad', 's.creado_en', 'u.nombre', 'u.usuario'])
+            ->all();
     }
 }

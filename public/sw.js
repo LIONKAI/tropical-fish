@@ -3,7 +3,7 @@
  * network-first para las páginas (los datos siempre frescos).
  */
 
-const CACHE = 'tf-v2';
+const CACHE = 'tf-v3';
 const ESTATICOS = [
     'css/estilos.css',
     'js/app.js',

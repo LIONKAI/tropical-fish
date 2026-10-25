@@ -1,33 +1,46 @@
 <?php
 
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
 class Cliente extends Model
 {
-    public function listar(): array
+    protected $table = 'clientes';
+
+    public $timestamps = false;
+
+    protected $fillable = ['nombre', 'telefono'];
+
+    protected function casts(): array
     {
-        return $this->db->query(
-            "SELECT c.*,
-                    (SELECT COUNT(*) FROM ventas v WHERE v.cliente_id = c.id) AS num_ventas
-               FROM clientes c ORDER BY c.nombre"
-        )->fetchAll();
+        return ['creado_en' => 'datetime'];
     }
 
-    public function buscar(string $q): array
+    public static function listar(): array
     {
-        $st = $this->db->prepare(
-            "SELECT id, nombre, telefono FROM clientes
-              WHERE nombre LIKE :q1 OR telefono LIKE :q2
-              ORDER BY nombre LIMIT 10"
-        );
-        $st->execute([':q1' => "%$q%", ':q2' => "%$q%"]);
-        return $st->fetchAll();
+        return DB::table('clientes as c')
+            ->select('c.*')
+            ->selectRaw('(SELECT COUNT(*) FROM ventas v WHERE v.cliente_id = c.id) AS num_ventas')
+            ->orderBy('c.nombre')
+            ->get()
+            ->all();
     }
 
-    public function crear(string $nombre, ?string $telefono = null): int
+    public static function buscar(string $q): array
     {
-        $st = $this->db->prepare(
-            "INSERT INTO clientes (nombre, telefono) VALUES (:n, :t)"
-        );
-        $st->execute([':n' => $nombre, ':t' => $telefono]);
-        return (int) $this->db->lastInsertId();
+        return DB::table('clientes')
+            ->where('nombre', 'like', "%{$q}%")
+            ->orWhere('telefono', 'like', "%{$q}%")
+            ->orderBy('nombre')
+            ->limit(10)
+            ->get(['id', 'nombre', 'telefono'])
+            ->all();
+    }
+
+    public static function crearCliente(string $nombre, ?string $telefono = null): int
+    {
+        return static::create(['nombre' => $nombre, 'telefono' => $telefono])->id;
     }
 }

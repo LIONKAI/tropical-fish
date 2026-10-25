@@ -1,23 +1,28 @@
 <?php
 
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Los triggers trg_retiro_* validan cantidades, acumulan
+ * el total del lote y descuentan el stock.
+ */
 class RetiroLote extends Model
 {
-    /**
-     * Registra el retiro; los triggers trg_retiro_* validan
-     * cantidades, acumulan el total del lote y descuentan stock.
-     */
-    public function registrar(array $d): int
+    protected $table = 'retiros_lote';
+
+    public $timestamps = false;
+
+    protected $fillable = ['lote_id', 'usuario_id', 'cantidad', 'observacion'];
+
+    public static function registrar(array $d): int
     {
-        $st = $this->db->prepare(
-            "INSERT INTO retiros_lote (lote_id, usuario_id, cantidad, observacion)
-             VALUES (:lote, :usr, :cant, :obs)"
-        );
-        $st->execute([
-            ':lote' => $d['lote_id'],
-            ':usr'  => $d['usuario_id'],
-            ':cant' => $d['cantidad'],
-            ':obs'  => $d['observacion'] ?: null,
-        ]);
-        return (int) $this->db->lastInsertId();
+        return static::create([
+            'lote_id' => $d['lote_id'],
+            'usuario_id' => $d['usuario_id'],
+            'cantidad' => $d['cantidad'],
+            'observacion' => $d['observacion'] ?: null,
+        ])->id;
     }
 }
