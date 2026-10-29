@@ -6,7 +6,7 @@ reportes y usuarios. Proyecto de grado — UNIFRANZ, Ingeniería de Sistemas (20
 
 ## Stack
 
-- **Laravel 12** sobre PHP 8.2+ (routing, middleware, Blade, Eloquent)
+- **Laravel 13** sobre PHP 8.3+ (routing, middleware, Blade, Eloquent)
 - **MySQL 8** con triggers y vistas que implementan las reglas de negocio
 - **HTML/CSS/JS puros**, diseño responsivo propio, PWA instalable
 - App Android WebView en `android/` (compilable sin Gradle)

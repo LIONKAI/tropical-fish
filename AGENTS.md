@@ -5,7 +5,7 @@ Proyecto de grado — UNIFRANZ, Ingeniería de Sistemas (2026).
 
 ## Stack
 
-- **Laravel 12** (PHP 8.2+) — routing, middleware, Blade, Eloquent, validación, CSRF
+- **Laravel 13** (PHP 8.3+) — routing, middleware, Blade, Eloquent, validación, CSRF
 - **MySQL 8** (InnoDB) — 14 tablas, 8 triggers, 5 vistas (esquema en `database/tropical_fish_db.sql`)
 - **HTML5 + CSS3 + JavaScript** puros, diseño responsivo propio (sin frameworks CSS ni CDNs)
 - Servidor local: **Apache** (Laragon) o `php artisan serve` — funciona sin internet
@@ -33,9 +33,21 @@ php artisan serve --host=0.0.0.0 --port=8080
 ```
 → `http://localhost:8080/` (o la IP del equipo para el teléfono).
 
+**Importante — PHP 8.3:** Laravel 13 requiere PHP ≥ 8.3. El `php` del PATH
+del sistema puede ser otro (XAMPP 8.2); usar la terminal de Laragon
+(botón *Terminal*) o el binario completo:
+
+```
+C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe artisan serve --host=0.0.0.0 --port=8080
+```
+
 ### Dependencias
 
-`vendor/` ya está instalado. Si falta: `composer install`.
+`vendor/` ya está instalado. Si falta: `composer install` con PHP 8.3:
+
+```
+C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe C:\composer\composer.phar install
+```
 
 ## Credenciales iniciales
 
