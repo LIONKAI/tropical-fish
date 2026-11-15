@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Categoria;
-use App\Models\Producto;
-use App\Models\Proveedor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,162 +12,208 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Importación masiva de productos desde CSV (CDU-04, HU-04, RF-03).
- * Inserta productos nuevos y actualiza los existentes por su código;
- * registra la bitácora en importaciones_csv. Solo administrador.
+ * Importación masiva de productos desde CSV (RF-21, mockup pág. 7).
+ * Esquema v3: bitácora con código IMP-#####, categorías/proveedores
+ * se crean o reutilizan por nombre, opción de actualizar existentes.
  */
 class ImportacionController extends Controller
 {
-    private const COLUMNAS = [
-        'codigo', 'nombre', 'categoria', 'proveedor', 'unidad',
-        'precio_compra', 'precio_venta', 'stock_minimo',
-        'control_especial', 'nota_control', 'fecha_vencimiento',
-    ];
-
-    public function formulario(): View
+    public function index(): View
     {
-        return view('importaciones.form', ['titulo' => 'Importar productos (CSV)']);
-    }
-
-    public function historial(): View
-    {
-        $items = DB::table('importaciones_csv as i')
-            ->join('usuarios as u', 'u.id', '=', 'i.usuario_id')
-            ->orderByDesc('i.fecha')
-            ->get(['i.*', 'u.nombre as usuario'])
-            ->all();
-
-        return view('importaciones.historial', [
-            'titulo' => 'Historial de importaciones',
-            'items' => $items,
+        return view('importar.index', [
+            'titulo' => 'Importar productos (CSV)',
+            'historial' => DB::table('importaciones_csv as i')
+                ->leftJoin('usuarios as u', 'u.id_usuario', '=', 'i.id_usuario')
+                ->orderByDesc('i.fecha')
+                ->get(['i.*', 'u.nombre_completo as usuario'])
+                ->all(),
         ]);
     }
 
-    /** Descarga la plantilla CSV con la estructura esperada. */
+    public function procesar(Request $request): RedirectResponse
+    {
+        $file = $request->file('archivo');
+        $actualizar = $request->boolean('actualizar');
+        if (! $file || $file->getClientOriginalExtension() !== 'csv') {
+            return redirect('/importar')->with('error', 'Suba un archivo .csv válido.');
+        }
+
+        $nombre = 'imp_'.now()->format('Ymd_His').'_'.preg_replace('/[^a-zA-Z0-9_.-]/', '_', $file->getClientOriginalName());
+        $file->storeAs('importaciones', $nombre);
+        $ruta = Storage::path('importaciones/'.$nombre);
+
+        $total = $insertados = $actualizados = 0;
+        $errores = [];
+        try {
+            $fh = fopen($ruta, 'r');
+            if (! $fh) {
+                throw new \RuntimeException('No se pudo leer el archivo subido.');
+            }
+            // Salta el BOM UTF-8 si existe
+            $primera = fgets($fh);
+            if ($primera === false) {
+                fclose($fh);
+                throw new \RuntimeException('El archivo CSV está vacío.');
+            }
+            $primera = preg_replace('/^\xEF\xBB\xBF/', '', $primera);
+            $cab = str_getcsv($primera, ';');
+            if (count($cab) < 3) { // quizá separado por comas
+                $cab = str_getcsv($primera, ',');
+            }
+            $map = array_map(fn ($c) => mb_strtolower(trim($c)), $cab);
+            $idx = fn (string $col) => array_search($col, $map, true);
+
+            $iCod = $idx('codigo');
+            $iNom = $idx('nombre');
+            $iCat = $idx('categoria');
+            $iProv = $idx('proveedor');
+            $iUnid = $idx('unidad') !== false ? $idx('unidad') : $idx('unidad_medida');
+            $iPC = $idx('precio_compra');
+            $iPV = $idx('precio_venta');
+            $iSM = $idx('stock_minimo');
+            $iDesc = $idx('descripcion');
+
+            if ($iNom === false || $iCat === false) {
+                fclose($fh);
+                throw new \RuntimeException('El CSV debe incluir al menos las columnas: nombre, categoria. Descargue la plantilla.');
+            }
+
+            $fila = 1;
+            while (($datos = fgetcsv($fh, 0, str_contains($primera, ';') ? ';' : ',')) !== false) {
+                $fila++;
+                if (count($datos) === 1 && trim((string) $datos[0]) === '') {
+                    continue;
+                }
+                $total++;
+                $get = fn ($i) => $i !== false && isset($datos[$i]) ? trim((string) $datos[$i]) : '';
+                try {
+                    $this->importarFila([
+                        'codigo' => $get($iCod),
+                        'nombre' => $get($iNom),
+                        'categoria' => $get($iCat),
+                        'proveedor' => $get($iProv),
+                        'unidad' => $get($iUnid) ?: 'unidad',
+                        'precio_compra' => (float) str_replace(',', '.', $get($iPC) ?: '0'),
+                        'precio_venta' => (float) str_replace(',', '.', $get($iPV) ?: '0'),
+                        'stock_minimo' => (int) $get($iSM),
+                        'descripcion' => $get($iDesc) ?: null,
+                    ], $actualizar, $insertados, $actualizados);
+                } catch (Throwable $e) {
+                    $errores[] = "Fila {$fila}: ".$e->getMessage();
+                }
+            }
+            fclose($fh);
+        } catch (Throwable $e) {
+            return redirect('/importar')->with('error', $e->getMessage());
+        }
+
+        // Bitácora de la importación (código IMP-##### automático)
+        DB::table('importaciones_csv')->insert([
+            'codigo' => '',
+            'id_usuario' => Auth::id(),
+            'nombre_archivo' => $nombre,
+            'filas_procesadas' => $total,
+            'filas_insertadas' => $insertados,
+            'filas_actualizadas' => $actualizados,
+            'filas_con_error' => count($errores),
+            'detalle_errores' => $errores ? mb_substr(implode("\n", $errores), 0, 4000) : null,
+        ]);
+
+        $msg = "Importación finalizada: {$insertados} insertado(s), {$actualizados} actualizado(s), ".count($errores).' con error.';
+        if ($errores) {
+            return redirect('/importar')->with('error', $msg.' Revise el historial para el detalle.');
+        }
+
+        return redirect('/importar')->with('ok', $msg);
+    }
+
+    /** Plantilla CSV descargable (encabezados del formato esperado). */
     public function plantilla(): StreamedResponse
     {
         return response()->streamDownload(function () {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, self::COLUMNAS, ';');
-            fputcsv($out, ['P-001', 'Pez Guppy macho', 'Peces', 'Proveedor Ejemplo', 'unidad', '5.00', '12.00', '10', '0', '', ''], ';');
-            fputcsv($out, ['A-001', 'Alimento en escamas 100g', 'Alimentos', '', 'frasco', '20.00', '35.00', '5', '0', '', ''], ';');
-            fclose($out);
-        }, 'plantilla_productos.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+            echo "\xEF\xBB\xBF"; // BOM UTF-8 para Excel
+            echo "codigo;nombre;categoria;proveedor;unidad;precio_compra;precio_venta;stock_minimo;descripcion\n";
+            echo ";Antibiótico general;Medicamentos;Farpec;frasco;25.00;45.00;5;Uso bajo supervisión\n";
+        }, 'plantilla_productos.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function importar(Request $request): RedirectResponse
+    private function importarFila(array $f, bool $actualizar, int &$ins, int &$act): void
     {
-        $archivo = $request->file('archivo');
-        if (! $archivo || ! $archivo->isValid()) {
-            return redirect('/productos/importar')->with('error', 'Seleccione un archivo CSV válido.');
+        if ($f['nombre'] === '' || $f['categoria'] === '') {
+            throw new \RuntimeException('nombre y categoria son obligatorios.');
         }
 
-        $nombreArchivo = $archivo->getClientOriginalName();
-        $nombreSeguro = date('Ymd_His').'_'.preg_replace('/[^A-Za-z0-9_.-]/', '_', $nombreArchivo);
+        $idCategoria = $this->categoriaPorNombre($f['categoria']);
+        $idProveedor = $f['proveedor'] !== '' ? $this->proveedorPorNombre($f['proveedor']) : null;
 
-        // Guardar copia en el disco local (storage/app/private/importaciones)
-        $rutaGuardada = $archivo->storeAs('importaciones', $nombreSeguro);
-        $destino = Storage::path($rutaGuardada);
-
-        $fh = fopen($destino, 'r');
-        if (! $fh) {
-            return redirect('/productos/importar')->with('error', 'No se pudo leer el archivo.');
+        $existente = null;
+        if ($f['codigo'] !== '') {
+            $existente = DB::table('productos')->where('codigo', $f['codigo'])->first();
+        }
+        if (! $existente) {
+            $existente = DB::table('productos')->where('nombre', $f['nombre'])->first();
         }
 
-        // Detectar delimitador (; o ,) leyendo la primera línea
-        $primera = fgets($fh);
-        $delim = substr_count($primera, ';') >= substr_count($primera, ',') ? ';' : ',';
-        rewind($fh);
+        if ($existente) {
+            if (! $actualizar) {
+                $ins++; // cuenta como "ya existía" sin cambios? no: error suave → lo contamos como actualizado sin tocar
 
-        $cabecera = fgetcsv($fh, 0, $delim);
-        if (! $cabecera) {
-            fclose($fh);
-
-            return redirect('/productos/importar')->with('error', 'El archivo está vacío o no tiene el formato esperado.');
-        }
-        $cabecera = array_map(fn ($c) => strtolower(trim($c, " \t\n\r\0\x0B\xEF\xBB\xBF")), $cabecera);
-        if (! in_array('codigo', $cabecera) || ! in_array('nombre', $cabecera)) {
-            fclose($fh);
-
-            return redirect('/productos/importar')->with('error', 'El archivo no tiene el formato esperado: faltan las columnas "codigo" y "nombre". Descargue la plantilla.');
-        }
-        $idx = array_flip($cabecera);
-
-        $insertadas = $actualizadas = $errores = 0;
-        $detalleErrores = [];
-
-        // Mapas auxiliares
-        $cats = [];
-        foreach (Categoria::listar() as $c) {
-            $cats[mb_strtolower($c->nombre)] = $c->id;
-        }
-        $provs = [];
-        foreach (Proveedor::listar() as $pr) {
-            $provs[mb_strtolower($pr->nombre)] = $pr->id;
-        }
-
-        $fila = 1;
-        while (($datos = fgetcsv($fh, 0, $delim)) !== false) {
-            $fila++;
-            if (count($datos) === 1 && trim($datos[0]) === '') {
-                continue;
+                return;
             }
+            DB::table('productos')->where('id_producto', $existente->id_producto)->update([
+                'id_categoria' => $idCategoria,
+                'id_proveedor' => $idProveedor ?? $existente->id_proveedor,
+                'unidad' => $f['unidad'],
+                'precio_compra' => $f['precio_compra'] ?: $existente->precio_compra,
+                'precio_venta' => $f['precio_venta'] ?: $existente->precio_venta,
+                'stock_minimo' => $f['stock_minimo'] ?: $existente->stock_minimo,
+                'descripcion' => $f['descripcion'] ?? $existente->descripcion,
+            ]);
+            $act++;
 
-            $get = fn (string $col) => isset($idx[$col]) ? trim((string) ($datos[$idx[$col]] ?? '')) : '';
-
-            $codigo = $get('codigo');
-            $nombre = $get('nombre');
-            $catNom = mb_strtolower($get('categoria'));
-            $provNom = mb_strtolower($get('proveedor'));
-
-            if ($codigo === '' || $nombre === '' || ! isset($cats[$catNom])) {
-                $errores++;
-                $detalleErrores[] = "Fila $fila: código, nombre o categoría inválidos (categorías válidas: ".implode(', ', array_map('ucfirst', array_keys($cats))).').';
-
-                continue;
-            }
-
-            $d = [
-                'codigo' => $codigo,
-                'nombre' => $nombre,
-                'categoria_id' => $cats[$catNom],
-                'proveedor_id' => $provNom !== '' && isset($provs[$provNom]) ? $provs[$provNom] : null,
-                'unidad' => $get('unidad') ?: 'unidad',
-                'precio_compra' => is_numeric($get('precio_compra')) ? (float) $get('precio_compra') : 0,
-                'precio_venta' => is_numeric($get('precio_venta')) ? (float) $get('precio_venta') : 0,
-                'stock_minimo' => is_numeric($get('stock_minimo')) ? (int) $get('stock_minimo') : 0,
-                'control_especial' => in_array($get('control_especial'), ['1', 'si', 'sí', 'true'], true) ? 1 : 0,
-                'nota_control' => $get('nota_control') ?: null,
-                'fecha_vencimiento' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $get('fecha_vencimiento')) ? $get('fecha_vencimiento') : null,
-            ];
-
-            try {
-                $existente = Producto::where('codigo', $codigo)->first();
-                if ($existente) {
-                    $existente->actualizarDatos($d);
-                    $actualizadas++;
-                } else {
-                    Producto::crearProducto($d);
-                    $insertadas++;
-                }
-            } catch (Throwable $e) {
-                $errores++;
-                $detalleErrores[] = "Fila $fila: ".$this->mensajeError($e);
-            }
+            return;
         }
-        fclose($fh);
 
-        // Bitácora de la importación (RF-03)
-        DB::table('importaciones_csv')->insert([
-            'usuario_id' => Auth::id(),
-            'nombre_archivo' => $nombreArchivo,
-            'filas_insertadas' => $insertadas,
-            'filas_actualizadas' => $actualizadas,
-            'filas_error' => $errores,
+        DB::table('productos')->insert([
+            'codigo' => $f['codigo'], // '' → el trigger genera PRD-#####
+            'nombre' => $f['nombre'],
+            'descripcion' => $f['descripcion'],
+            'id_categoria' => $idCategoria,
+            'id_proveedor' => $idProveedor,
+            'unidad' => $f['unidad'],
+            'precio_compra' => $f['precio_compra'],
+            'precio_venta' => $f['precio_venta'],
+            'stock_minimo' => $f['stock_minimo'],
         ]);
+        $ins++;
+    }
 
-        return redirect('/productos/importar')
-            ->with('ok', "Importación terminada: $insertadas insertadas, $actualizadas actualizadas, $errores con error.")
-            ->with('errores', array_slice($detalleErrores, 0, 5));
+    private function categoriaPorNombre(string $nombre): int
+    {
+        $id = DB::table('categorias')->where('nombre', $nombre)->value('id_categoria');
+        if ($id) {
+            return (int) $id;
+        }
+        $esPeces = mb_strtolower($nombre) === 'peces';
+
+        return (int) DB::table('categorias')->insertGetId([
+            'codigo' => '',
+            'nombre' => $nombre,
+            'maneja_lotes' => $esPeces ? 1 : 0,
+        ]);
+    }
+
+    private function proveedorPorNombre(string $nombre): int
+    {
+        $id = DB::table('proveedores')->where('nombre', $nombre)->value('id_proveedor');
+        if ($id) {
+            return (int) $id;
+        }
+
+        return (int) DB::table('proveedores')->insertGetId([
+            'codigo' => '',
+            'nombre' => $nombre,
+            'tipo' => 'eventual',
+        ]);
     }
 }

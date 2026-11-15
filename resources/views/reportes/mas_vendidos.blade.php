@@ -11,8 +11,8 @@
         </div>
     </div>
     <form class="toolbar" method="get" action="{{ url('reportes/mas-vendidos') }}">
-        <div class="campo"><label>Desde</label><input type="date" name="desde" value="{{ $desde ?? '' }}"></div>
-        <div class="campo"><label>Hasta</label><input type="date" name="hasta" value="{{ $hasta ?? '' }}"></div>
+        <div class="campo"><label for="desde">Desde</label><input type="date" id="desde" name="desde" value="{{ $desde ?? '' }}"></div>
+        <div class="campo"><label for="hasta">Hasta</label><input type="date" id="hasta" name="hasta" value="{{ $hasta ?? '' }}"></div>
         <button class="btn" type="submit">Filtrar</button>
     </form>
     <div class="tabla-responsive">
@@ -26,8 +26,8 @@
                 <td>{{ $r->nombre }}</td>
                 <td>{{ $r->categoria }}</td>
                 <td class="num">{{ $r->unidades_vendidas }}</td>
-                <td class="num">{{ $r->numero_ventas }}</td>
-                <td class="num">{{ number_format($r->monto_total, 2) }}</td>
+                <td class="num">{{ $r->nro_ventas }}</td>
+                <td class="num">{{ number_format($r->monto_vendido, 2) }}</td>
             </tr>
         @empty
             <tr><td colspan="7" class="vacio">No hay datos para el periodo seleccionado.</td></tr>

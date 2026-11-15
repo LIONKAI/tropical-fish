@@ -6,7 +6,7 @@ Proyecto de grado — UNIFRANZ, Ingeniería de Sistemas (2026).
 ## Stack
 
 - **Laravel 13** (PHP 8.3+) — routing, middleware, Blade, Eloquent, validación, CSRF
-- **MySQL 8** (InnoDB) — 14 tablas, 8 triggers, 5 vistas (esquema en `database/tropical_fish_db.sql`)
+- **MySQL 8** (InnoDB) — 15 tablas, 39 triggers, 6 vistas (esquema v3 en `database/tropical_fish_db.sql`)
 - **HTML5 + CSS3 + JavaScript** puros, diseño responsivo propio (sin frameworks CSS ni CDNs)
 - Servidor local: **Apache** (Laragon) o `php artisan serve` — funciona sin internet
 
@@ -53,18 +53,23 @@ C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe C:\composer\composer.phar i
 
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
-| `admin` | `admin123` | administrador |
+| `admin` | `Admin2026*` | administrador |
+| `vendedor` | `Venta2026*` | vendedor |
 
-Cámbiala después del primer ingreso (Usuarios → Editar).
+Cámbiala después del primer ingreso (Usuarios → Editar). En el login hay
+enlace «¿Olvidaste tu contraseña?» que registra la solicitud para el admin.
 
 ## Estructura
 
 ```
 /public          Document root (index.php, .htaccess, css, js, img, manifest, sw.js)
-/app/Http/Controllers  AuthController, DashboardController, UsuarioController,
-                       ProductoController, ProveedorController, EntradaController,
-                       ImportacionController, VentaController, ClienteController,
-                       LoteController, ReporteController
+/app/Http/Controllers  AuthController (login, logout, recuperar clave),
+                       DashboardController, UsuarioController, ProductoController
+                       (productos y categorías), ProveedorController, ClienteController,
+                       VentaController (venta, anulación, edición de líneas),
+                       EntradaController (entrada, anulación), LoteController
+                       (lotes, retiros, tratamientos), ImportacionController
+                       (CSV con auditoría), ReporteController
 /app/Http/Middleware   RequiereAdministrador (rol admin), RegistrarSesionDb
                        (bitácora de sesiones en la tabla `sesiones`)
 /app/Models      Usuario, Categoria, Producto, Proveedor, EntradaMercaderia,
@@ -80,20 +85,29 @@ Cámbiala después del primer ingreso (Usuarios → Editar).
 ## Autenticación
 
 - Guard `web` de Laravel sobre el modelo `App\Models\Usuario` (tabla `usuarios`).
-- La columna de contraseña es `clave_hash` (`getAuthPasswordName()`).
+- La columna de contraseña es `password_hash` (`getAuthPasswordName()`).
 - Middleware `auth` protege todo; `admin` limita módulos de administrador.
 - `RegistrarSesionDb` registra la actividad en la tabla `sesiones`
   (visible en Usuarios → Sesiones).
+- Bloqueo temporal tras 5 intentos fallidos (`bloqueado_hasta`) y bitácora
+  de accesos (`ultimo_acceso`, `intentos_fallidos`).
 - Timeout de sesión: `SESSION_LIFETIME` en `.env` (30 min por defecto).
 
-## Reglas de negocio implementadas en triggers (BD)
+## Reglas de negocio implementadas en triggers (BD, esquema v3)
 
+- Códigos autogenerados al insertar `''`: `PRD-`, `PRV-`, `CLI-`, `USR-`,
+  `CAT-`, `ENT-`, `VEN-`, `RET-`, `TRT-`, `IMP-`, `L-AAAA-###` (tabla `secuencias`)
 - Los peces **no** entran por "entradas de mercadería" (solo como lote) — `trg_dent_bi`
-- Entrada de mercadería suma stock y actualiza precio de compra — `trg_dent_ai`
+- Entrada suma stock y actualiza precio de compra; editar/eliminar línea o
+  anular la entrada ajusta/revierte el stock — `trg_dent_*`, `trg_entradas_au`
 - Solo productos de categoría "por lotes" reciben lote — `trg_lote_bi`
-- Lote suma `cantidad_inicial` al stock — `trg_lote_ai`
-- Retiro valida disponibles del lote y stock — `trg_retiro_bi` / `trg_retiro_ai`
-- Venta verifica stock y descuenta en transacción — `trg_detventa_bi` / `trg_detventa_ai`
+- Lote suma `cantidad_inicial` al stock; editar ajusta por diferencia — `trg_lote_*`
+- Retiro valida disponibles del lote y stock; editar/eliminar reajusta — `trg_retiro_*`
+- Venta verifica stock y descuenta; anular (`estado='anulada'`) devuelve el
+  stock — `trg_detventa_*`, `trg_ventas_au`
+- Usuarios: no borrar el último administrador ni usuarios con movimientos
+  (se desactivan) — `trg_usuarios_*`
+- Productos con movimientos no se borran físicamente: se desactivan.
 
 ## Roles
 

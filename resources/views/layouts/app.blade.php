@@ -49,6 +49,9 @@
             <a href="{{ url('proveedores') }}" class="{{ $activo('proveedores') }}">
                 <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="14" height="11" rx="1"/><path d="M15 9h4l4 4v3h-8V9z"/><circle cx="6" cy="19" r="1.7"/><circle cx="18" cy="19" r="1.7"/></svg></span> Proveedores
             </a>
+            <a href="{{ url('importar') }}" class="{{ $activo('importar') }}">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></span> Importar
+            </a>
             <a href="{{ url('entradas') }}" class="{{ $activo('entradas') }}">
                 <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/><path d="M3.3 7.3 12 12l8.7-4.7"/><path d="M12 12v10"/></svg></span> Entradas
             </a>
@@ -61,7 +64,7 @@
             @endif
         </nav>
         <div class="sidebar-foot">
-            <span>{{ $u->nombre }}<small>{{ ucfirst($u->rol) }}</small></span>
+            <span>{{ $u->nombre_completo }}<small>{{ ucfirst($u->rol) }}</small></span>
             <a href="{{ url('logout') }}" class="btn-salir">Salir</a>
         </div>
     </aside>
@@ -73,7 +76,7 @@
         </header>
 
         @if (session('ok'))
-            <div class="alerta alerta-ok">{{ session('ok') }}</div>
+            <div class="alerta alerta-ok">{!! session('ok') !!}</div>
         @endif
         @if (session('error'))
             <div class="alerta alerta-error">{{ session('error') }}</div>
@@ -85,7 +88,7 @@
         @yield('contenido')
 
         <footer class="pie">
-            Tropical Fish Acuario — Cochabamba &middot; Sistema de gestión v2.0
+            Tropical Fish Acuario — Cochabamba &middot; Sistema de gestión v3.0
         </footer>
     </main>
 </div>

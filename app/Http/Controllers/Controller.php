@@ -12,7 +12,8 @@ abstract class Controller
         $msg = $e->getMessage();
         // Los SIGNAL de los triggers ya vienen en español claro
         if (preg_match('/SQLSTATE\[45000\].*?:\s*\d+\s*(.+)$/s', $msg, $m)) {
-            return trim($m[1]);
+            // Laravel adjunta "(Connection: ...)" o "(SQL: ...)" al final del mensaje
+            return trim(preg_split('/\s*\((?:Connection|SQL):/', $m[1])[0]);
         }
         if (str_contains($msg, 'Duplicate entry')) {
             return 'Ya existe un registro con ese dato único (por ejemplo, el código o el nombre de usuario).';

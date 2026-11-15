@@ -22,7 +22,8 @@ mysql -u root < database/tropical_fish_db.sql
 php artisan serve --host=0.0.0.0 --port=8080
 ```
 
-Login inicial: `admin` / `admin123` (cambiar después del primer ingreso).
+Login inicial: `admin` / `Admin2026*` (cambiar después del primer ingreso).
+Usuario vendedor de prueba: `vendedor` / `Venta2026*`.
 
 Con Laragon/Apache basta abrir `http://tropical_fish.test/` — el `.htaccess`
 raíz redirige a `public/`.

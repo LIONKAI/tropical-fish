@@ -6,11 +6,14 @@ use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
 /**
- * Gestión de usuarios y roles (CDU-02, HU-02). Solo administrador.
+ * Administración de usuarios y sesiones activas
+ * (HU-01, HU-02, RNF-08). Esquema v3: ci único, nombre_completo,
+ * códigos USR-####, restablecer clave, protección del último admin.
  */
 class UsuarioController extends Controller
 {
@@ -19,6 +22,7 @@ class UsuarioController extends Controller
         return view('usuarios.index', [
             'titulo' => 'Usuarios',
             'usuarios' => Usuario::listar(),
+            'solicitudes' => AuthController::solicitudesClave(),
         ]);
     }
 
@@ -54,7 +58,7 @@ class UsuarioController extends Controller
 
     public function actualizar(Request $request, int $id): RedirectResponse
     {
-        $d = $this->validar($request, true);
+        $d = $this->validar($request, requerirClave: false);
         if (! $d) {
             return redirect("/usuarios/editar/$id");
         }
@@ -67,51 +71,122 @@ class UsuarioController extends Controller
         }
     }
 
+    /** Restablece la clave con una temporal generada (solicitud de recuperación). */
+    public function restablecerClave(int $id): RedirectResponse
+    {
+        $u = Usuario::find($id);
+        if (! $u) {
+            return redirect('/usuarios')->with('error', 'El usuario no existe.');
+        }
+        $temporal = $u->restablecerClave();
+        AuthController::descartarSolicitud($u->usuario);
+
+        return redirect('/usuarios')->with(
+            'ok',
+            "Clave restablecida para {$u->usuario}. Nueva clave temporal: <b>{$temporal}</b> (entréguela al usuario y pídale cambiarla)."
+        );
+    }
+
     public function cambiarEstado(int $id): RedirectResponse
     {
         if ($id === Auth::id()) {
-            return redirect('/usuarios')->with('error', 'No puede desactivar su propio usuario.');
+            return redirect('/usuarios')->with('error', 'No puede desactivar su propia cuenta en sesión.');
         }
         $u = Usuario::find($id);
-        if ($u) {
-            $u->cambiarEstado(! $u->activo);
-
-            return redirect('/usuarios')->with('ok', $u->activo ? 'Usuario activado.' : 'Usuario desactivado.');
+        if (! $u) {
+            return redirect('/usuarios');
+        }
+        if ($u->activo && $u->rol === 'administrador' && Usuario::ultimoAdminActivo($id)) {
+            return redirect('/usuarios')->with('error', 'No se puede desactivar al último administrador activo.');
+        }
+        $u->cambiarEstado(! $u->activo);
+        if (! $u->activo) {
+            DB::table('sesiones')->where('id_usuario', $id)->update(['activa' => 0, 'fin' => now()]);
         }
 
-        return redirect('/usuarios');
+        return redirect('/usuarios')->with('ok', $u->activo ? 'Usuario reactivado.' : 'Usuario desactivado.');
     }
 
-    /** Sesiones activas registradas en la base de datos (RNF-08). */
+    /** Eliminación física: solo si no registró movimientos (FK RESTRICT). */
+    public function eliminar(int $id): RedirectResponse
+    {
+        if ($id === Auth::id()) {
+            return redirect('/usuarios')->with('error', 'No puede eliminar su propia cuenta en sesión.');
+        }
+        $u = Usuario::find($id);
+        if (! $u) {
+            return redirect('/usuarios');
+        }
+        if ($u->rol === 'administrador' && Usuario::ultimoAdminActivo($id)) {
+            return redirect('/usuarios')->with('error', 'No se puede eliminar al último administrador activo.');
+        }
+        try {
+            DB::table('sesiones')->where('id_usuario', $id)->delete();
+            $u->delete();
+
+            return redirect('/usuarios')->with('ok', 'Usuario eliminado definitivamente.');
+        } catch (Throwable $e) {
+            return redirect('/usuarios')->with(
+                'error',
+                'No se puede eliminar: el usuario tiene movimientos registrados. Desactívelo en su lugar.'
+            );
+        }
+    }
+
+    /** Bitácora de sesiones activas y recientes (RNF-08). */
     public function sesiones(): View
     {
         return view('usuarios.sesiones', [
-            'titulo' => 'Sesiones activas',
-            'sesiones' => Usuario::sesionesActivas(),
+            'titulo' => 'Sesiones de usuarios',
+            'sesiones' => DB::table('sesiones as s')
+                ->leftJoin('usuarios as u', 'u.id_usuario', '=', 's.id_usuario')
+                ->orderByDesc('s.ultima_actividad')
+                ->limit(100)
+                ->get(['s.*', 'u.usuario', 'u.nombre_completo', 'u.codigo'])
+                ->all(),
         ]);
     }
 
-    private function validar(Request $request, bool $esEdicion = false): ?array
+    /** Cierra una sesión concreta desde el panel (administrador). */
+    public function cerrarSesion(Request $request): RedirectResponse
     {
-        $nombre = trim((string) $request->input('nombre', ''));
-        $usuario = trim((string) $request->input('usuario', ''));
-        $rol = $request->input('rol', 'vendedor');
-        $clave = (string) $request->input('clave', '');
+        $idSesion = (string) $request->input('id_sesion', '');
+        DB::table('sesiones')->where('id_sesion', $idSesion)
+            ->update(['activa' => 0, 'fin' => now()]);
+        if ($idSesion === $request->session()->getId()) {
+            Auth::logout();
+            $request->session()->invalidate();
 
-        if ($nombre === '' || $usuario === '') {
-            session()->flash('error', 'El nombre y el usuario son obligatorios.');
+            return redirect('/login')->with('ok', 'Su sesión fue cerrada.');
+        }
+
+        return redirect('/usuarios/sesiones')->with('ok', 'Sesión cerrada.');
+    }
+
+    private function validar(Request $request, bool $requerirClave = true): ?array
+    {
+        $d = [
+            'ci' => trim((string) $request->input('ci', '')),
+            'nombre_completo' => trim((string) $request->input('nombre_completo', '')),
+            'telefono' => trim((string) $request->input('telefono', '')) ?: null,
+            'usuario' => trim((string) $request->input('usuario', '')),
+            'rol' => $request->input('rol', 'vendedor'),
+            'clave' => (string) $request->input('clave', ''),
+        ];
+        if ($d['ci'] === '' || $d['nombre_completo'] === '' || $d['usuario'] === '') {
+            session()->flash('error', 'CI, nombre completo y usuario son obligatorios.');
 
             return null;
         }
-        if (! in_array($rol, ['administrador', 'vendedor'], true)) {
-            $rol = 'vendedor';
+        if (! in_array($d['rol'], ['administrador', 'vendedor'], true)) {
+            $d['rol'] = 'vendedor';
         }
-        if ((! $esEdicion && strlen($clave) < 6) || ($esEdicion && $clave !== '' && strlen($clave) < 6)) {
-            session()->flash('error', 'La contraseña debe tener al menos 6 caracteres.');
+        if ($requerirClave && strlen((string) $request->input('clave', '')) < 4) {
+            session()->flash('error', 'La contraseña debe tener al menos 4 caracteres.');
 
             return null;
         }
 
-        return compact('nombre', 'usuario', 'rol', 'clave');
+        return $d;
     }
 }

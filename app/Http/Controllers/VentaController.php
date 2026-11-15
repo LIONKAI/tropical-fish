@@ -7,12 +7,14 @@ use App\Models\Venta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
 /**
  * Registro y consulta de ventas (CDU-07, CDU-08, HU-08, HU-09: RF-08 a RF-12).
- * La venta y el descuento de stock se ejecutan en una transacción.
+ * Esquema v3: código VEN-##### por trigger, anulación con motivo
+ * (devuelve stock), edición/eliminación de líneas por diferencia.
  */
 class VentaController extends Controller
 {
@@ -27,9 +29,13 @@ class VentaController extends Controller
             'hasta' => $request->query('hasta', ''),
             'forma_pago' => $request->query('forma_pago', ''),
             'canal' => $request->query('canal', ''),
+            'estado' => $request->query('estado', ''),
         ];
         $ventas = Venta::listar($filtros);
-        $totalPeriodo = array_sum(array_column($ventas, 'total'));
+        $totalPeriodo = array_sum(array_map(
+            fn ($v) => $v->estado === 'registrada' ? (float) $v->total : 0,
+            $ventas
+        ));
 
         return view('ventas.index', [
             'titulo' => 'Historial de ventas',
@@ -53,13 +59,18 @@ class VentaController extends Controller
         }
 
         // Cliente: existente o nuevo (opcional)
-        $clienteId = (int) $request->input('cliente_id', 0);
+        $clienteId = (int) $request->input('id_cliente', 0);
         $nuevoCliente = trim((string) $request->input('cliente_nuevo', ''));
         if (! $clienteId && $nuevoCliente !== '') {
-            $clienteId = Cliente::crearCliente($nuevoCliente, $request->input('cliente_telefono'));
+            $clienteId = Cliente::crearCliente([
+                'ci_nit' => $request->input('cliente_ci_nit'),
+                'nombre' => $nuevoCliente,
+                'telefono' => $request->input('cliente_telefono'),
+                'email' => null,
+            ]);
         }
 
-        $productos = $request->input('producto_id', []);
+        $productos = $request->input('id_producto', []);
         $cantidades = $request->input('cantidad', []);
         $precios = $request->input('precio_unitario', []);
 
@@ -70,7 +81,7 @@ class VentaController extends Controller
             $precio = (float) ($precios[$i] ?? 0);
             if ($pid > 0 && $cant > 0 && $precio >= 0) {
                 $lineas[] = [
-                    'producto_id' => $pid,
+                    'id_producto' => $pid,
                     'cantidad' => $cant,
                     'precio_unitario' => $precio,
                 ];
@@ -82,10 +93,11 @@ class VentaController extends Controller
 
         try {
             $id = Venta::registrar([
-                'usuario_id' => Auth::id(),
-                'cliente_id' => $clienteId ?: null,
+                'id_usuario' => Auth::id(),
+                'id_cliente' => $clienteId ?: null,
                 'forma_pago' => $pago,
                 'canal' => $canal,
+                'observaciones' => $request->input('observaciones'),
             ], $lineas);
 
             return redirect("/ventas/ver/$id")->with('ok', 'Venta registrada correctamente.');
@@ -103,9 +115,62 @@ class VentaController extends Controller
         }
 
         return view('ventas.ver', [
-            'titulo' => 'Venta #'.$venta->id,
+            'titulo' => 'Venta '.$venta->codigo,
             'v' => $venta,
             'detalle' => Venta::detalle($id),
         ]);
+    }
+
+    /** Anula la venta con motivo: el trigger devuelve el stock. */
+    public function anular(Request $request, int $id): RedirectResponse
+    {
+        $motivo = trim((string) $request->input('motivo_anulacion', ''));
+        if ($motivo === '') {
+            return redirect("/ventas/ver/$id")->with('error', 'Indique el motivo de la anulación.');
+        }
+        try {
+            Venta::anular($id, $motivo, Auth::id());
+
+            return redirect("/ventas/ver/$id")->with('ok', 'Venta anulada; los productos volvieron al stock.');
+        } catch (Throwable $e) {
+            return redirect("/ventas/ver/$id")->with('error', $this->mensajeError($e));
+        }
+    }
+
+    /** Corrige cantidad/precio de una línea vigente (ajuste por diferencia). */
+    public function actualizarLinea(Request $request, int $id): RedirectResponse
+    {
+        $idDetalle = (int) $request->input('id_detalle', 0);
+        $cantidad = (int) $request->input('cantidad', 0);
+        $precio = (float) $request->input('precio_unitario', 0);
+        if (! $idDetalle || $cantidad <= 0 || $precio < 0) {
+            return redirect("/ventas/ver/$id")->with('error', 'Cantidad o precio inválidos.');
+        }
+        try {
+            DB::table('detalle_ventas')
+                ->where('id_detalle', $idDetalle)
+                ->where('id_venta', $id)
+                ->update(['cantidad' => $cantidad, 'precio_unitario' => $precio]);
+
+            return redirect("/ventas/ver/$id")->with('ok', 'Línea actualizada; stock y total ajustados.');
+        } catch (Throwable $e) {
+            return redirect("/ventas/ver/$id")->with('error', $this->mensajeError($e));
+        }
+    }
+
+    /** Elimina una línea de la venta (devuelve el stock y descuenta el total). */
+    public function eliminarLinea(Request $request, int $id): RedirectResponse
+    {
+        $idDetalle = (int) $request->input('id_detalle', 0);
+        try {
+            DB::table('detalle_ventas')
+                ->where('id_detalle', $idDetalle)
+                ->where('id_venta', $id)
+                ->delete();
+
+            return redirect("/ventas/ver/$id")->with('ok', 'Línea eliminada; el producto volvió al stock.');
+        } catch (Throwable $e) {
+            return redirect("/ventas/ver/$id")->with('error', $this->mensajeError($e));
+        }
     }
 }

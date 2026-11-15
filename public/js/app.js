@@ -39,7 +39,7 @@ function initLineas(wrapper) {
         div.innerHTML = `
             <div class="campo-buscar">
                 <input type="text" class="buscar-prod" placeholder="Buscar producto por nombre o código..." autocomplete="off">
-                <input type="hidden" name="producto_id[]">
+                <input type="hidden" name="id_producto[]">
                 <div class="sugerencias"></div>
             </div>
             <input type="number" name="cantidad[]" min="1" value="1" placeholder="Cant.">
@@ -50,7 +50,7 @@ function initLineas(wrapper) {
         div.querySelector('.buscar-prod').focus();
 
         const input = div.querySelector('.buscar-prod');
-        const hidden = div.querySelector('input[name="producto_id[]"]');
+        const hidden = div.querySelector('input[name="id_producto[]"]');
         const sugg = div.querySelector('.sugerencias');
         const cant = div.querySelector('input[name="cantidad[]"]');
         const precio = div.querySelector('.precio-linea');
@@ -69,10 +69,10 @@ function initLineas(wrapper) {
                 items.forEach(p => {
                     const op = document.createElement('div');
                     op.innerHTML = `${p.codigo} — ${p.nombre}
-                        <span class="texto-gris">(stock: ${p.stock}${p.maneja_lotes == 1 ? ', por lotes' : ''})</span>`;
-                    if (p.stock <= 0) op.classList.add('sin-stock');
+                        <span class="texto-gris">(stock: ${p.stock_actual}${p.maneja_lotes == 1 ? ', por lotes' : ''})</span>`;
+                    if (p.stock_actual <= 0) op.classList.add('sin-stock');
                     op.addEventListener('mousedown', () => {
-                        hidden.value = p.id;
+                        hidden.value = p.id_producto;
                         input.value = `${p.codigo} — ${p.nombre}`;
                         if (modo === 'venta') precio.value = p.precio_venta;
                         sugg.style.display = 'none';

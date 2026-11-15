@@ -9,9 +9,11 @@ class Categoria extends Model
 {
     protected $table = 'categorias';
 
+    protected $primaryKey = 'id_categoria';
+
     public $timestamps = false;
 
-    protected $fillable = ['nombre', 'maneja_lotes', 'activo'];
+    protected $fillable = ['codigo', 'nombre', 'descripcion', 'maneja_lotes', 'activo'];
 
     protected function casts(): array
     {
@@ -31,10 +33,12 @@ class Categoria extends Model
         return $q->get();
     }
 
-    public static function crearCategoria(string $nombre, bool $manejaLotes): self
+    public static function crearCategoria(string $nombre, bool $manejaLotes, ?string $descripcion = null): self
     {
         return static::create([
+            'codigo' => '',
             'nombre' => $nombre,
+            'descripcion' => $descripcion,
             'maneja_lotes' => $manejaLotes,
         ]);
     }

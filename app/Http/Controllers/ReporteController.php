@@ -8,12 +8,12 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Reportes operativos (CDU-12, HU-13, HU-14: RF-02, RF-17, RF-18,
- * RF-19, RNF-13). Todos exportables a CSV e imprimibles.
- * Solo administrador.
+ * Reportes del sistema (CDU-12, RF-12, RF-17, RF-18, RF-19 + control especial).
+ * Todos exportan a CSV e imprimen. Solo administrador.
  */
 class ReporteController extends Controller
 {
+    /** Portada de reportes (mockup pág. 11): accesos a cada reporte. */
     public function index(): View
     {
         return view('reportes.index', ['titulo' => 'Reportes']);
@@ -21,29 +21,32 @@ class ReporteController extends Controller
 
     public function masVendidos(Request $request): View|StreamedResponse
     {
-        $desde = $request->query('desde');
-        $hasta = $request->query('hasta');
-        $datos = Reporte::masVendidos($desde, $hasta);
-
-        if ($request->query('exportar') === 'csv') {
-            return $this->csv('productos_mas_vendidos',
-                ['Codigo', 'Producto', 'Categoria', 'Unidades vendidas', 'Nro ventas', 'Monto total (Bs)'],
-                array_map(fn ($r) => [$r->codigo, $r->nombre, $r->categoria, $r->unidades_vendidas, $r->numero_ventas, $r->monto_total], $datos));
+        $desde = $request->query('desde', '');
+        $hasta = $request->query('hasta', '');
+        $datos = Reporte::masVendidos($desde ?: null, $hasta ?: null);
+        if ($request->has('exportar')) {
+            return $this->csv('productos_mas_vendidos.csv',
+                ['Código', 'Producto', 'Categoría', 'Unidades vendidas', 'Nº ventas', 'Monto (Bs)'],
+                array_map(fn ($r) => [$r->codigo, $r->nombre, $r->categoria,
+                    $r->unidades_vendidas, $r->nro_ventas, number_format((float) $r->monto_vendido, 2)], $datos));
         }
 
         return view('reportes.mas_vendidos', [
-            'titulo' => 'Productos más vendidos', 'datos' => $datos,
-            'desde' => $desde, 'hasta' => $hasta,
+            'titulo' => 'Productos más vendidos',
+            'datos' => $datos,
+            'desde' => $desde,
+            'hasta' => $hasta,
         ]);
     }
 
     public function stockCritico(Request $request): View|StreamedResponse
     {
         $datos = Reporte::stockCritico();
-        if ($request->query('exportar') === 'csv') {
-            return $this->csv('stock_critico',
-                ['Codigo', 'Producto', 'Categoria', 'Stock', 'Stock minimo', 'Proveedor', 'Telefono'],
-                array_map(fn ($r) => [$r->codigo, $r->nombre, $r->categoria, $r->stock, $r->stock_minimo, $r->proveedor, $r->telefono_proveedor], $datos));
+        if ($request->has('exportar')) {
+            return $this->csv('stock_critico.csv',
+                ['Código', 'Producto', 'Categoría', 'Stock actual', 'Stock mínimo', 'Faltante'],
+                array_map(fn ($r) => [$r->codigo, $r->nombre, $r->categoria,
+                    $r->stock_actual, $r->stock_minimo, $r->faltante], $datos));
         }
 
         return view('reportes.stock_critico', ['titulo' => 'Stock crítico', 'datos' => $datos]);
@@ -56,46 +59,56 @@ class ReporteController extends Controller
             'hasta' => $request->query('hasta', ''),
             'forma_pago' => $request->query('forma_pago', ''),
             'canal' => $request->query('canal', ''),
+            'estado' => $request->query('estado', ''),
         ];
         $datos = Reporte::historialVentas($filtros);
-        if ($request->query('exportar') === 'csv') {
-            return $this->csv('historial_ventas',
-                ['Nro', 'Fecha', 'Usuario', 'Cliente', 'Forma de pago', 'Canal', 'Total (Bs)'],
-                array_map(fn ($r) => [$r->id, $r->fecha, $r->usuario, $r->cliente, $r->forma_pago, $r->canal, $r->total], $datos));
+        if ($request->has('exportar')) {
+            return $this->csv('historial_ventas.csv',
+                ['Código', 'Fecha', 'Cliente', 'Vendedor', 'Pago', 'Canal', 'Estado', 'Total (Bs)'],
+                array_map(fn ($r) => [$r->codigo, $r->fecha_venta, $r->cliente ?: '—',
+                    $r->registrado_por, $r->forma_pago, $r->canal, $r->estado,
+                    number_format((float) $r->total, 2)], $datos));
         }
 
         return view('reportes.historial_ventas', [
-            'titulo' => 'Historial de ventas', 'datos' => $datos,
+            'titulo' => 'Historial de ventas',
+            'datos' => $datos,
             'filtros' => $filtros,
-            'total' => array_sum(array_column($datos, 'total')),
         ]);
     }
 
-    public function retirosLote(Request $request): View|StreamedResponse
+    public function retirosLotes(Request $request): View|StreamedResponse
     {
         $datos = Reporte::retirosPorLote();
-        if ($request->query('exportar') === 'csv') {
-            return $this->csv('retiros_por_lote',
-                ['Lote', 'Producto', 'Proveedor', 'Fecha recepcion', 'Cantidad inicial', 'Total retirado', '% retirado', 'Nro retiros'],
-                array_map(fn ($r) => [$r->codigo_lote, $r->producto, $r->proveedor, $r->fecha_recepcion, $r->cantidad_inicial, $r->total_retirado, $r->porcentaje_retirado, $r->numero_retiros], $datos));
+        if ($request->has('exportar')) {
+            return $this->csv('retiros_por_lote.csv',
+                ['Lote', 'Especie', 'Retiros', 'Cantidad inicial', 'Retiradas', '% retirado', 'Días desde ingreso'],
+                array_map(fn ($r) => [$r->codigo_lote, $r->producto, $r->nro_retiros,
+                    $r->cantidad_inicial, $r->cantidad_retirada, $r->porcentaje_retirado,
+                    $r->dias_desde_ingreso], $datos));
         }
 
-        return view('reportes.retiros_lote', ['titulo' => 'Unidades retiradas por lote', 'datos' => $datos]);
+        return view('reportes.retiros_lote', ['titulo' => 'Retiros por lote', 'datos' => $datos]);
     }
 
+    /** Productos de control especial / SENASAG por vencimiento (mockup pág. 12). */
     public function controlEspecial(Request $request): View|StreamedResponse
     {
         $datos = Reporte::controlEspecial();
-        if ($request->query('exportar') === 'csv') {
-            return $this->csv('productos_control_especial',
-                ['Codigo', 'Producto', 'Categoria', 'Stock', 'Nota de control', 'Vencimiento'],
-                array_map(fn ($r) => [$r->codigo, $r->nombre, $r->categoria, $r->stock, $r->nota_control, $r->fecha_vencimiento], $datos));
+        if ($request->has('exportar')) {
+            return $this->csv('control_especial.csv',
+                ['Código', 'Producto', 'Categoría', 'Vencimiento', 'Nota de control', 'Stock'],
+                array_map(fn ($r) => [$r->codigo, $r->nombre, $r->categoria,
+                    $r->fecha_vencimiento ?: '—', $r->nota_control ?: '—', $r->stock_actual], $datos));
         }
 
-        return view('reportes.control_especial', ['titulo' => 'Productos con control especial', 'datos' => $datos]);
+        return view('reportes.control_especial', [
+            'titulo' => 'Productos de control especial',
+            'datos' => $datos,
+        ]);
     }
 
-    /** Descarga un CSV con BOM UTF-8 para que Excel lo abra bien (RNF-13). */
+    /** CSV con BOM UTF-8 y separador ; (abre directo en Excel en español). */
     private function csv(string $nombre, array $cabecera, array $filas): StreamedResponse
     {
         return response()->streamDownload(function () use ($cabecera, $filas) {
@@ -106,6 +119,6 @@ class ReporteController extends Controller
                 fputcsv($out, $f, ';');
             }
             fclose($out);
-        }, $nombre.'_'.date('Ymd_His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+        }, $nombre, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

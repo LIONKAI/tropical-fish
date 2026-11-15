@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LotePeces;
 use App\Models\Producto;
 use App\Models\Reporte;
 use App\Models\Venta;
@@ -19,9 +20,11 @@ class DashboardController extends Controller
             'titulo' => 'Panel principal',
             'stockCritico' => Reporte::stockCritico(),
             'numCritico' => Producto::contarStockCritico(),
-            'totalHoy' => Venta::totalDelDia(),
+            'hoy' => Venta::resumenDelDia(),
             'mes' => Venta::ventasDelMes(),
+            'lotes' => LotePeces::contadoresPanel(),
             'numProductos' => count(Producto::listar()),
+            'ultimasVentas' => Venta::ultimas(4),
             'vencimientos' => Reporte::controlEspecial(),
         ]);
     }

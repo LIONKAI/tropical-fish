@@ -10,11 +10,11 @@
         @csrf
         <div class="fila">
             <div>
-                <label for="proveedor_id">Proveedor *</label>
-                <select id="proveedor_id" name="proveedor_id" required>
+                <label for="id_proveedor">Proveedor *</label>
+                <select id="id_proveedor" name="id_proveedor" required>
                     <option value="">— Seleccione —</option>
                     @foreach ($proveedores as $pr)
-                        <option value="{{ $pr->id }}">{{ $pr->nombre }} ({{ ucfirst($pr->tipo) }})</option>
+                        <option value="{{ $pr->id_proveedor }}">{{ $pr->nombre }} ({{ ucfirst($pr->tipo) }})</option>
                     @endforeach
                 </select>
             </div>
@@ -23,8 +23,8 @@
                 <input type="text" id="nro_documento" name="nro_documento">
             </div>
             <div>
-                <label for="observacion">Observación</label>
-                <input type="text" id="observacion" name="observacion">
+                <label for="observaciones">Observaciones</label>
+                <input type="text" id="observaciones" name="observaciones">
             </div>
         </div>
 

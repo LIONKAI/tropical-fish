@@ -34,8 +34,16 @@
         <input type="text" id="usuario" name="usuario" required autofocus autocomplete="username">
         <label for="clave">Contraseña</label>
         <input type="password" id="clave" name="clave" required autocomplete="current-password">
+        <div class="check-linea">
+            <input type="checkbox" id="recordarme" name="recordarme" value="1">
+            <label for="recordarme">Recordarme en este dispositivo</label>
+        </div>
         <button type="submit" class="btn btn-primary btn-block">Ingresar</button>
     </form>
+    <p class="login-pie">
+        <a href="{{ url('recuperar-clave') }}">¿Olvidó su contraseña?</a>
+    </p>
+    <p class="login-pie texto-gris">Acceso exclusivo para personal autorizado del acuario.</p>
 </div>
 </body>
 </html>

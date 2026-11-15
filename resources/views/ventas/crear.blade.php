@@ -37,9 +37,9 @@
 
         <div class="fila">
             <div>
-                <label for="cliente_id">Cliente (opcional)</label>
-                <select id="cliente_id" name="cliente_id">
-                    <option value="0">— Sin registrar —</option>
+                <label for="id_cliente">Cliente (opcional)</label>
+                <select id="id_cliente" name="id_cliente">
+                    <option value="0">— Cliente general —</option>
                 </select>
             </div>
             <div>
@@ -47,8 +47,18 @@
                 <input type="text" id="cliente_nuevo" name="cliente_nuevo" placeholder="Nombre del cliente">
             </div>
             <div>
+                <label for="cliente_ci_nit">CI / NIT del cliente nuevo</label>
+                <input type="text" id="cliente_ci_nit" name="cliente_ci_nit">
+            </div>
+            <div>
                 <label for="cliente_telefono">Teléfono del cliente nuevo</label>
                 <input type="text" id="cliente_telefono" name="cliente_telefono">
+            </div>
+        </div>
+        <div class="fila">
+            <div>
+                <label for="observaciones">Observaciones</label>
+                <input type="text" id="observaciones" name="observaciones">
             </div>
         </div>
 
@@ -62,13 +72,13 @@
 <script>
 // Carga clientes existentes en el selector
 document.addEventListener('DOMContentLoaded', async () => {
-    const sel = document.getElementById('cliente_id');
+    const sel = document.getElementById('id_cliente');
     const resp = await fetch('{{ url('api/clientes/buscar') }}?q=');
     const items = await resp.json();
     items.forEach(c => {
         const op = document.createElement('option');
-        op.value = c.id;
-        op.textContent = c.nombre + (c.telefono ? ' — ' + c.telefono : '');
+        op.value = c.id_cliente;
+        op.textContent = c.nombre + (c.ci_nit ? ' — ' + c.ci_nit : (c.telefono ? ' — ' + c.telefono : ''));
         sel.appendChild(op);
     });
 });

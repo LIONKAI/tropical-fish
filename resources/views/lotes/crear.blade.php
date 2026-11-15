@@ -3,23 +3,23 @@
 @section('contenido')
 <div class="card">
     <div class="card-head"><h2>Registrar lote de peces recibido</h2></div>
-    <p class="texto-gris">Solo productos de la categoría <strong>Peces</strong>. La cantidad se suma al stock automáticamente.</p>
+    <p class="texto-gris">Solo productos de la categoría <strong>Peces</strong>. La cantidad se suma al stock automáticamente y el código se genera solo (L-AÑO-###).</p>
 
     <form method="post" action="{{ url('lotes/guardar') }}" class="mt">
         @csrf
         <div class="fila">
             <div>
-                <label for="producto_id">Especie (producto) *</label>
-                <select id="producto_id" name="producto_id" required>
+                <label for="id_producto">Especie (producto) *</label>
+                <select id="id_producto" name="id_producto" required>
                     <option value="">— Seleccione el pez —</option>
                 </select>
             </div>
             <div>
-                <label for="proveedor_id">Proveedor *</label>
-                <select id="proveedor_id" name="proveedor_id" required>
+                <label for="id_proveedor">Proveedor *</label>
+                <select id="id_proveedor" name="id_proveedor" required>
                     <option value="">— Seleccione —</option>
                     @foreach ($proveedores as $pr)
-                        <option value="{{ $pr->id }}">{{ $pr->nombre }}</option>
+                        <option value="{{ $pr->id_proveedor }}">{{ $pr->nombre }}</option>
                     @endforeach
                 </select>
             </div>
@@ -42,24 +42,24 @@
         <label>Condiciones del agua al llegar el lote</label>
         <div class="fila">
             <div>
-                <label for="ph">pH (0–14)</label>
-                <input type="number" id="ph" name="ph" min="0" max="14" step="0.01">
+                <label for="ph_agua">pH (0–14)</label>
+                <input type="number" id="ph_agua" name="ph_agua" min="0" max="14" step="0.01">
             </div>
             <div>
-                <label for="temperatura">Temperatura (°C)</label>
-                <input type="number" id="temperatura" name="temperatura" step="0.1">
+                <label for="temperatura_c">Temperatura (°C)</label>
+                <input type="number" id="temperatura_c" name="temperatura_c" step="0.1">
             </div>
             <div>
-                <label for="amoniaco">Amoníaco (mg/L)</label>
-                <input type="number" id="amoniaco" name="amoniaco" min="0" step="0.001">
+                <label for="amoniaco_ppm">Amoníaco (ppm)</label>
+                <input type="number" id="amoniaco_ppm" name="amoniaco_ppm" min="0" step="0.001">
             </div>
             <div>
-                <label for="nitritos">Nitritos (mg/L)</label>
-                <input type="number" id="nitritos" name="nitritos" min="0" step="0.001">
+                <label for="nitritos_ppm">Nitritos (ppm)</label>
+                <input type="number" id="nitritos_ppm" name="nitritos_ppm" min="0" step="0.001">
             </div>
             <div>
-                <label for="dureza">Dureza (°dGH)</label>
-                <input type="number" id="dureza" name="dureza" min="0" step="0.1">
+                <label for="dureza_gh">Dureza (°dGH)</label>
+                <input type="number" id="dureza_gh" name="dureza_gh" min="0" step="0.1">
             </div>
         </div>
         <div>
@@ -77,7 +77,7 @@
 <script>
 // Carga solo productos de categoría "por lotes" (peces)
 document.addEventListener('DOMContentLoaded', async () => {
-    const sel = document.getElementById('producto_id');
+    const sel = document.getElementById('id_producto');
     const resp = await fetch('{{ url('api/productos/buscar') }}?tipo=peces&q=');
     const items = await resp.json();
     if (!items.length) {
@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     items.forEach(p => {
         const op = document.createElement('option');
-        op.value = p.id;
+        op.value = p.id_producto;
         op.textContent = `${p.codigo} — ${p.nombre}`;
         sel.appendChild(op);
     });

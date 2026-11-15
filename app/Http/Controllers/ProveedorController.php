@@ -10,14 +10,21 @@ use Throwable;
 
 /**
  * Gestión de proveedores (CDU-05, HU-05, RF-04). Solo administrador.
+ * Esquema v3: nit único, email, contacto; eliminar físico si sin dependencias.
  */
 class ProveedorController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filtros = [
+            'q' => trim((string) $request->query('q', '')),
+            'tipo' => $request->query('tipo', ''),
+        ];
+
         return view('proveedores.index', [
             'titulo' => 'Proveedores',
-            'proveedores' => Proveedor::listar(),
+            'proveedores' => Proveedor::listar($filtros['q'], $filtros['tipo']),
+            'filtros' => $filtros,
         ]);
     }
 
@@ -30,14 +37,14 @@ class ProveedorController extends Controller
     {
         $d = $this->validar($request);
         if (! $d) {
-            return redirect('/proveedores/crear');
+            return redirect('/proveedores')->with('error', session('error'));
         }
         try {
             Proveedor::crearProveedor($d);
 
             return redirect('/proveedores')->with('ok', 'Proveedor registrado correctamente.');
         } catch (Throwable $e) {
-            return redirect('/proveedores/crear')->with('error', $this->mensajeError($e));
+            return redirect('/proveedores')->with('error', $this->mensajeError($e));
         }
     }
 
@@ -78,6 +85,25 @@ class ProveedorController extends Controller
         return redirect('/proveedores');
     }
 
+    /** Eliminación física: solo sin productos ni lotes asociados (FK RESTRICT). */
+    public function eliminar(int $id): RedirectResponse
+    {
+        $pr = Proveedor::find($id);
+        if (! $pr) {
+            return redirect('/proveedores')->with('error', 'El proveedor no existe.');
+        }
+        try {
+            $pr->delete();
+
+            return redirect('/proveedores')->with('ok', 'Proveedor eliminado definitivamente.');
+        } catch (Throwable $e) {
+            return redirect('/proveedores')->with(
+                'error',
+                'No se puede eliminar: el proveedor tiene productos, entradas o lotes. Desactívelo en su lugar.'
+            );
+        }
+    }
+
     public function ver(int $id): View|RedirectResponse
     {
         $pr = Proveedor::find($id);
@@ -97,10 +123,12 @@ class ProveedorController extends Controller
     private function validar(Request $request): ?array
     {
         $d = [
+            'nit' => trim((string) $request->input('nit', '')) ?: null,
             'nombre' => trim((string) $request->input('nombre', '')),
-            'telefono' => $request->input('telefono'),
-            'correo' => $request->input('correo'),
-            'direccion' => $request->input('direccion'),
+            'contacto' => trim((string) $request->input('contacto', '')) ?: null,
+            'telefono' => trim((string) $request->input('telefono', '')) ?: null,
+            'email' => trim((string) $request->input('email', '')) ?: null,
+            'direccion' => trim((string) $request->input('direccion', '')) ?: null,
             'tipo' => $request->input('tipo', 'eventual'),
         ];
         if ($d['nombre'] === '') {

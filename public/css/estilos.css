@@ -201,6 +201,7 @@ textarea { resize: vertical; min-height: 70px; }
 }
 .alerta-ok    { background: var(--ok-fondo); color: var(--ok); border-left: 4px solid var(--ok); }
 .alerta-error { background: var(--error-fondo); color: var(--error); border-left: 4px solid var(--error); }
+.alerta-aviso { background: var(--aviso-fondo); color: var(--aviso); border-left: 4px solid var(--aviso); }
 
 .vacio { color: var(--gris); font-size: .9rem; padding: 8px 0; }
 
@@ -218,6 +219,8 @@ textarea { resize: vertical; min-height: 70px; }
 .login-card h1 { text-align: center; font-size: 1.15rem; color: var(--azul-800); font-weight: 400; }
 .login-card h1 span { font-weight: 800; color: var(--azul-600); }
 .login-sub { text-align: center; color: var(--gris); font-size: .82rem; margin: 6px 0 20px; }
+.login-pie { text-align: center; font-size: .85rem; margin: 14px 0 0; }
+.login-pie a { color: var(--azul-600); }
 .login-card .btn { margin-top: 18px; }
 
 /* ---------- Barra de búsqueda / filtros ---------- */
@@ -272,6 +275,28 @@ textarea { resize: vertical; min-height: 70px; }
 .reporte-card:hover { transform: translateY(-3px); }
 .reporte-card h3 { color: var(--azul-700); font-size: 1rem; margin-bottom: 6px; }
 .reporte-card p { color: var(--gris); font-size: .82rem; }
+
+/* ---------- Edición en línea (popups de las tablas) ---------- */
+.edit-inline { display: inline-block; position: relative; }
+.edit-inline > summary { list-style: none; cursor: pointer; }
+.edit-inline > summary::-webkit-details-marker { display: none; }
+.edit-popup {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
+    background: var(--blanco); border: 1px solid var(--borde);
+    border-radius: var(--radio); box-shadow: 0 12px 34px rgba(0,0,0,.18);
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    min-width: 210px;
+}
+.edit-popup input { margin: 0; }
+
+/* ---------- Zona de subida CSV (importación) ---------- */
+.zona-subida { border: 2px dashed var(--borde); border-radius: var(--radio); padding: 22px; }
+.drop-area {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    text-align: center; padding: 18px; cursor: pointer; color: var(--azul-700);
+}
+.drop-area:hover { background: #f0f7ff; }
+.zona-subida input[type="file"] { margin-top: 10px; }
 
 /* ---------- Utilidades ---------- */
 .oculto { display: none !important; }

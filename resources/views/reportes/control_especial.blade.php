@@ -21,7 +21,7 @@
                 <td>{{ $r->codigo }}</td>
                 <td>{{ $r->nombre }}</td>
                 <td>{{ $r->categoria }}</td>
-                <td class="num">{{ $r->stock }}</td>
+                <td class="num">{{ $r->stock_actual }}</td>
                 <td>{{ $r->nota_control ?? '—' }}</td>
                 <td>
                     @if ($r->fecha_vencimiento)

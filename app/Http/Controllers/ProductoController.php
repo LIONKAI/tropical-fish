@@ -14,19 +14,26 @@ use Throwable;
 
 /**
  * Catálogo de productos y categorías
- * (CDU-03, HU-03, HU-07: RF-01, RF-05, RF-07).
+ * (CDU-03, HU-03, HU-07: RF-01, RF-05, RF-07). Esquema v3.
  */
 class ProductoController extends Controller
 {
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $filtros = [
+            'q' => trim((string) $request->query('q', '')),
+            'categoria' => (int) $request->query('categoria', 0),
+            'proveedor' => (int) $request->query('proveedor', 0),
+            'critico' => $request->boolean('critico'),
+            'incluir_inactivos' => Auth::user()->esAdmin(),
+        ];
 
         return view('productos.index', [
             'titulo' => 'Inventario de productos',
-            'productos' => Producto::listar($q, Auth::user()->esAdmin()),
-            'busqueda' => $q,
+            'productos' => Producto::listar($filtros),
+            'filtros' => $filtros,
             'categorias' => Categoria::listar(),
+            'proveedores' => Proveedor::listar(soloActivos: true),
         ]);
     }
 
@@ -36,7 +43,7 @@ class ProductoController extends Controller
             'titulo' => 'Nuevo producto',
             'p' => null,
             'categorias' => Categoria::listar(true),
-            'proveedores' => Proveedor::listar(true),
+            'proveedores' => Proveedor::listar(soloActivos: true),
         ]);
     }
 
@@ -46,7 +53,7 @@ class ProductoController extends Controller
         if (! $d) {
             return redirect('/productos/crear');
         }
-        if (Producto::existeCodigo($d['codigo'])) {
+        if ($d['codigo'] !== '' && Producto::existeCodigo($d['codigo'])) {
             return redirect('/productos/crear')->with('error', 'El código de producto ya existe.');
         }
         try {
@@ -69,7 +76,7 @@ class ProductoController extends Controller
             'titulo' => 'Editar producto',
             'p' => $p,
             'categorias' => Categoria::listar(true),
-            'proveedores' => Proveedor::listar(true),
+            'proveedores' => Proveedor::listar(soloActivos: true),
         ]);
     }
 
@@ -79,7 +86,7 @@ class ProductoController extends Controller
         if (! $d) {
             return redirect("/productos/editar/$id");
         }
-        if (Producto::existeCodigo($d['codigo'], $id)) {
+        if ($d['codigo'] !== '' && Producto::existeCodigo($d['codigo'], $id)) {
             return redirect("/productos/editar/$id")->with('error', 'El código de producto ya existe en otro producto.');
         }
         try {
@@ -103,6 +110,28 @@ class ProductoController extends Controller
         return redirect('/productos');
     }
 
+    /**
+     * Eliminación física: solo si no tiene dependencias (FK RESTRICT).
+     * Si las tiene, sugiere desactivar (CRUD completo, retroalimentación docente).
+     */
+    public function eliminar(int $id): RedirectResponse
+    {
+        $p = Producto::find($id);
+        if (! $p) {
+            return redirect('/productos')->with('error', 'El producto no existe.');
+        }
+        try {
+            $p->delete();
+
+            return redirect('/productos')->with('ok', 'Producto eliminado definitivamente.');
+        } catch (Throwable $e) {
+            return redirect('/productos')->with(
+                'error',
+                'No se puede eliminar: el producto tiene movimientos registrados. Desactívelo en su lugar.'
+            );
+        }
+    }
+
     /** Alta rápida de categoría desde el inventario (admin). */
     public function guardarCategoria(Request $request): RedirectResponse
     {
@@ -111,7 +140,11 @@ class ProductoController extends Controller
             return redirect('/productos')->with('error', 'El nombre de la categoría es obligatorio.');
         }
         try {
-            Categoria::crearCategoria($nombre, $request->boolean('maneja_lotes'));
+            Categoria::crearCategoria(
+                $nombre,
+                $request->boolean('maneja_lotes'),
+                $request->input('descripcion')
+            );
 
             return redirect('/productos')->with('ok', 'Categoría registrada.');
         } catch (Throwable $e) {
@@ -147,8 +180,9 @@ class ProductoController extends Controller
         $d = [
             'codigo' => trim((string) $request->input('codigo', '')),
             'nombre' => trim((string) $request->input('nombre', '')),
-            'categoria_id' => (int) $request->input('categoria_id', 0),
-            'proveedor_id' => (int) $request->input('proveedor_id', 0) ?: null,
+            'descripcion' => $request->input('descripcion'),
+            'id_categoria' => (int) $request->input('id_categoria', 0),
+            'id_proveedor' => (int) $request->input('id_proveedor', 0) ?: null,
             'unidad' => trim((string) $request->input('unidad', 'unidad')),
             'precio_compra' => (float) $request->input('precio_compra', 0),
             'precio_venta' => (float) $request->input('precio_venta', 0),
@@ -157,8 +191,8 @@ class ProductoController extends Controller
             'nota_control' => $request->input('nota_control'),
             'fecha_vencimiento' => $request->input('fecha_vencimiento'),
         ];
-        if ($d['codigo'] === '' || $d['nombre'] === '' || ! $d['categoria_id']) {
-            session()->flash('error', 'Código, nombre y categoría son obligatorios.');
+        if ($d['nombre'] === '' || ! $d['id_categoria']) {
+            session()->flash('error', 'Nombre y categoría son obligatorios.');
 
             return null;
         }

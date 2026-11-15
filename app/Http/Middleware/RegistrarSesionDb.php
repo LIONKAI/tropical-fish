@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Registra la actividad de la sesión autenticada en la tabla `sesiones`
- * (RNF-08): el administrador puede consultar las sesiones activas.
+ * (RNF-08, esquema v3): el administrador puede consultar las sesiones activas.
  */
 class RegistrarSesionDb
 {
@@ -17,11 +17,13 @@ class RegistrarSesionDb
     {
         if ($request->user()) {
             DB::table('sesiones')->updateOrInsert(
-                ['id' => $request->session()->getId()],
+                ['id_sesion' => $request->session()->getId()],
                 [
-                    'usuario_id' => $request->user()->id,
+                    'id_usuario' => $request->user()->id_usuario,
                     'ip' => $request->ip(),
+                    'user_agent' => substr((string) $request->userAgent(), 0, 255),
                     'ultima_actividad' => now(),
+                    'activa' => 1,
                 ]
             );
         }
