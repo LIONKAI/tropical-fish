@@ -1,7 +1,8 @@
 @extends('reportes.layout')
 
 @section('titulo', 'Stock crítico')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('reportes.index').'">Reportes</a> / <b>Stock crítico</b>')
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('reportes.index').'">Reportes</a> / <b>Stock crítico</b>' !!}@endsection
+@section('icono-reporte', 'alerta')
 @section('titulo-reporte', 'Stock crítico — productos que requieren reposición')
 @section('nota', 'Productos activos cuyo stock es igual o menor al mínimo definido, con el proveedor para gestionar la reposición.')
 

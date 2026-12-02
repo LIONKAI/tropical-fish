@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
 @section('titulo', 'Importar productos')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <b>Importar productos</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <b>Importar productos</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>Importar productos desde CSV</h1>
@@ -19,14 +18,16 @@
 
 <div class="grid-2">
     <div class="tarjeta">
-        <form method="POST" action="{{ route('importaciones.importar') }}" enctype="multipart/form-data" id="form-importar">
+        <form method="POST" action="{{ route('importaciones.importar') }}" enctype="multipart/form-data" id="form-importar" data-form-principal>
             @csrf
             <div class="subir-csv" id="zona-csv">
-                <p style="font-size:15px; margin-bottom:6px;">Arrastra aquí tu archivo .csv</p>
+                <x-icono n="nube" tam="42" style="color:var(--primario)" />
+                <p style="font-size:15px; margin-bottom:6px; font-weight:600;">Arrastra aquí tu archivo .csv</p>
                 <p>o</p>
                 <label class="btn btn-secundario" style="margin-top:10px;">
                     Seleccionar archivo
-                    <input type="file" name="archivo" id="archivo" accept=".csv" required>
+                    <input type="file" name="archivo" id="archivo" accept=".csv,text/csv" required
+                           data-extension="csv" data-max-kb="2048" data-msg-required="Selecciona el archivo .csv a importar.">
                 </label>
                 <p id="nombre-archivo" style="margin-top:12px; font-weight:600; color:var(--texto);"></p>
             </div>
@@ -36,12 +37,12 @@
                     Actualizar productos existentes (mismo código)
                 </label>
             </div>
-            <button class="btn btn-primario" type="submit">Importar productos</button>
+            <button class="btn btn-primario" type="submit" style="width:100%; justify-content:center;"><x-icono n="subir" tam="15" /> Importar productos</button>
         </form>
     </div>
 
     <div class="tarjeta">
-        <h2>Formato del archivo</h2>
+        <h2><x-icono n="info" tam="18" /> Formato del archivo</h2>
         <p style="color:var(--texto-suave); font-size:13px; margin-bottom:10px;">Columnas en este orden, separadas por coma:</p>
         <table class="tabla">
             <thead><tr><th>Columna</th><th>Ejemplo</th></tr></thead>
@@ -54,12 +55,12 @@
                 <tr><td><code>stock_minimo</code></td><td>5</td></tr>
             </tbody>
         </table>
-        <p style="margin-top:14px;"><a class="btn btn-secundario btn-sm" href="{{ route('importaciones.plantilla') }}">Descargar plantilla CSV</a></p>
+        <p style="margin-top:14px;"><a class="btn btn-secundario btn-sm" href="{{ route('importaciones.plantilla') }}"><x-icono n="descargar" tam="14" /> Descargar plantilla CSV</a></p>
     </div>
 </div>
 
 <div class="tarjeta">
-    <h2>Historial de importaciones</h2>
+    <h2><x-icono n="historial" tam="18" /> Historial de importaciones</h2>
     <table class="tabla">
         <thead><tr><th>Fecha</th><th>Archivo</th><th>Usuario</th><th>Insertadas</th><th>Actualizadas</th><th>Con error</th></tr></thead>
         <tbody>

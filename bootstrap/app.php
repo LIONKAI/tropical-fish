@@ -17,8 +17,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->redirectUsersTo('/inicio');
+
+        // HU-02: expulsa al instante a un usuario desactivado con sesión abierta
+        $middleware->appendToGroup('web', \App\Http\Middleware\VerificarCuentaActiva::class);
+
+        // Las contraseñas no se recortan: un espacio cuenta y la política lo rechaza
+        $middleware->trimStrings(except: ['password', 'password_confirmation', 'current_password']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Nunca devolver contraseñas al formulario tras un error de validación
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

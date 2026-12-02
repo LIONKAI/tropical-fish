@@ -1,13 +1,12 @@
 @extends('layouts.app')
 
 @section('titulo', $producto->codigo)
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('productos.index').'">Productos</a> / <b>'.$producto->codigo.'</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('productos.index').'">Productos</a> / <b>'.$producto->codigo.'</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>{{ $producto->nombre }} <span class="badge badge-{{ $producto->estado }}">{{ ucfirst($producto->estado) }}</span></h1>
     @if(auth()->user()->esAdministrador())
-    <a class="btn btn-secundario" href="{{ route('productos.edit', $producto) }}">Editar</a>
+    <a class="btn btn-secundario" href="{{ route('productos.edit', $producto) }}"><x-icono n="editar" tam="15" /> Editar</a>
     @endif
 </div>
 
@@ -18,8 +17,8 @@
             <tr><td style="width:40%; color:var(--texto-suave)">Código</td><td><b>{{ $producto->codigo }}</b></td></tr>
             <tr><td style="color:var(--texto-suave)">Categoría</td><td>{{ $producto->categoria->nombre }}{{ $producto->categoria->maneja_lotes ? ' (se maneja por lotes)' : '' }}</td></tr>
             <tr><td style="color:var(--texto-suave)">Proveedor</td><td>{{ $producto->proveedor ? $producto->proveedor->codigo.' '.$producto->proveedor->nombre : '—' }}</td></tr>
-            <tr><td style="color:var(--texto-suave)">Precio de venta</td><td>Bs {{ number_format($producto->precio_venta, 2) }}</td></tr>
-            <tr><td style="color:var(--texto-suave)">Precio de compra</td><td>Bs {{ number_format($producto->precio_compra, 2) }}</td></tr>
+            <tr><td style="color:var(--texto-suave)">Precio de venta</td><td>Bs {{ number_format($producto->precio_venta, 2, ',', '.') }}</td></tr>
+            <tr><td style="color:var(--texto-suave)">Precio de compra</td><td>Bs {{ number_format($producto->precio_compra, 2, ',', '.') }}</td></tr>
             <tr><td style="color:var(--texto-suave)">Stock actual</td><td><b>{{ $producto->stock_actual }}</b> {{ $producto->unidad }}</td></tr>
             <tr><td style="color:var(--texto-suave)">Stock mínimo</td><td>{{ $producto->stock_minimo }}</td></tr>
             @if($producto->control_especial)

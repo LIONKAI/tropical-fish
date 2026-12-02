@@ -1,13 +1,12 @@
 @extends('layouts.app')
 
 @section('titulo', 'Lotes de peces')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <b>Lotes de peces</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <b>Lotes de peces</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>Lotes de peces</h1>
     @if(auth()->user()->esAdministrador())
-    <a class="btn btn-primario" href="{{ route('lotes.create') }}">＋ Registrar lote</a>
+    <a class="btn btn-primario" href="{{ route('lotes.create') }}"><x-icono n="mas" tam="15" /> Registrar lote</a>
     @endif
 </div>
 
@@ -20,15 +19,15 @@
             <option value="{{ $p->id }}" @selected(request('proveedor') == $p->id)>{{ $p->codigo }} {{ $p->nombre }}</option>
             @endforeach
         </select>
-        <select name="estado" style="padding:9px 12px; border:1px solid var(--borde); border-radius:7px;">
-            <option value="">Todos</option>
-            <option value="activo" @selected(request('estado') === 'activo')>Activos</option>
-            <option value="en_tratamiento" @selected(request('estado') === 'en_tratamiento')>En tratamiento</option>
-            <option value="agotado" @selected(request('estado') === 'agotado')>Agotados</option>
-            <option value="cerrado" @selected(request('estado') === 'cerrado')>Cerrados</option>
-        </select>
-        <button class="btn btn-secundario" type="submit">Filtrar</button>
+        <input type="hidden" name="estado" value="{{ request('estado') }}">
+        <button class="btn btn-secundario" type="submit"><x-icono n="filtro" tam="14" /> Filtrar</button>
+    <div class="segmentado" aria-label="Filtrar por estado">
+        @foreach(['activo' => 'Activos', 'en_tratamiento' => 'En tratamiento', 'agotado' => 'Agotados', '' => 'Todos'] as $valor => $texto)
+        <a href="{{ request()->fullUrlWithQuery(['estado' => $valor ?: null, 'page' => null]) }}" class="{{ (string) request('estado') === $valor ? 'activo' : '' }}">{{ $texto }}</a>
+        @endforeach
+    </div>
     </form>
+
 </div>
 
 <div class="tarjeta tabla-responsive">
@@ -52,12 +51,12 @@
                 <td>{{ $l->ph ?? '—' }}</td>
                 <td><span class="badge badge-{{ $l->estado }}">{{ str_replace('_',' ',ucfirst($l->estado)) }}</span></td>
                 <td class="acciones">
-                    <a class="btn btn-sm btn-secundario" href="{{ route('lotes.show', $l) }}">Ver detalle</a>
+                    <a class="btn btn-sm btn-secundario btn-icono" href="{{ route('lotes.show', $l) }}" title="Ver detalle" aria-label="Ver detalle"><x-icono n="ver" /></a>
                     @if(auth()->user()->esAdministrador())
-                    <a class="btn btn-sm btn-secundario" href="{{ route('lotes.edit', $l) }}">Editar</a>
+                    <a class="btn btn-sm btn-secundario btn-icono" href="{{ route('lotes.edit', $l) }}" title="Editar" aria-label="Editar"><x-icono n="editar" /></a>
                     <form class="acciones-form" method="POST" action="{{ route('lotes.destroy', $l) }}" data-confirm="¿Eliminar el lote {{ $l->codigo }}? Solo es posible si no tiene bajas ni tratamientos.">
                         @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-peligro">Eliminar</button>
+                        <button class="btn btn-sm btn-peligro btn-icono" title="Eliminar" aria-label="Eliminar"><x-icono n="eliminar" /></button>
                     </form>
                     @endif
                 </td>
@@ -68,6 +67,7 @@
         </tbody>
     </table>
     <div class="paginacion">{{ $lotes->links() }}</div>
+        <div class="leyenda"><span><x-icono n="ver" /> Ver detalle</span><span><x-icono n="editar" /> Editar (ajusta el stock)</span><span><x-icono n="eliminar" /> Eliminar (solo si no tiene bajas ni tratamientos)</span></div>
     <p style="margin-top:14px; font-size:12px; color:var(--texto-suave);">
         La cantidad inicial se suma al stock; las bajas se descuentan automáticamente. El código L-AAAA-### se genera solo.
     </p>

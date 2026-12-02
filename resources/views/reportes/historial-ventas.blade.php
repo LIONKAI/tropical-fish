@@ -1,7 +1,8 @@
 @extends('reportes.layout')
 
 @section('titulo', 'Historial de ventas')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('reportes.index').'">Reportes</a> / <b>Historial de ventas</b>')
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('reportes.index').'">Reportes</a> / <b>Historial de ventas</b>' !!}@endsection
+@section('icono-reporte', 'calendario')
 @section('titulo-reporte', 'Historial de ventas')
 @section('nota', 'Ventas por periodo con cliente, vendedor, forma de pago y canal. Total del periodo al final.')
 
@@ -37,7 +38,7 @@
             <td>{{ $f->forma_pago === 'qr' ? 'QR' : 'Efectivo' }}</td>
             <td>{{ ucfirst($f->canal) }}</td>
             <td>{{ $f->unidades }}</td>
-            <td style="text-align:right">Bs {{ number_format($f->total, 2) }}</td>
+            <td style="text-align:right">Bs {{ number_format($f->total, 2, ',', '.') }}</td>
             <td><span class="badge badge-{{ $f->estado }}">{{ ucfirst($f->estado) }}</span></td>
         </tr>
         @empty
@@ -46,7 +47,7 @@
     </tbody>
     @if($filas->count())
     <tfoot>
-        <tr><td colspan="7" style="text-align:right; font-weight:600;">Total del periodo</td><td style="text-align:right; font-weight:700;">Bs {{ number_format($total, 2) }}</td><td></td></tr>
+        <tr><td colspan="7" style="text-align:right; font-weight:600;">Total del periodo</td><td style="text-align:right; font-weight:700;">Bs {{ number_format($total, 2, ',', '.') }}</td><td></td></tr>
     </tfoot>
     @endif
 </table>

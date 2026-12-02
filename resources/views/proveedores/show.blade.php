@@ -1,12 +1,11 @@
 @extends('layouts.app')
 
 @section('titulo', $proveedor->codigo)
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('proveedores.index').'">Proveedores</a> / <b>'.$proveedor->codigo.'</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('proveedores.index').'">Proveedores</a> / <b>'.$proveedor->codigo.'</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>{{ $proveedor->nombre }}</h1>
-    <a class="btn btn-secundario" href="{{ route('proveedores.edit', $proveedor) }}">Editar</a>
+    <a class="btn btn-secundario" href="{{ route('proveedores.edit', $proveedor) }}"><x-icono n="editar" tam="15" /> Editar</a>
 </div>
 
 <div class="grid-2">
@@ -33,7 +32,7 @@
                     <td><a href="{{ route('productos.show', $p) }}">{{ $p->codigo }}</a></td>
                     <td>{{ $p->nombre }}</td>
                     <td>{{ $p->stock_actual }}</td>
-                    <td>Bs {{ number_format($p->precio_venta, 2) }}</td>
+                    <td>Bs {{ number_format($p->precio_venta, 2, ',', '.') }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="4" class="vacio">Sin productos asociados</td></tr>

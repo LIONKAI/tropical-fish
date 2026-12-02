@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
 @section('titulo', 'Editar producto')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('productos.index').'">Productos</a> / <b>Editar '.$producto->codigo.'</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('productos.index').'">Productos</a> / <b>Editar '.$producto->codigo.'</b>' !!}@endsection
 @section('contenido')
 <div class="tarjeta" style="max-width:720px;">
     <h2>Editar producto {{ $producto->codigo }}</h2>

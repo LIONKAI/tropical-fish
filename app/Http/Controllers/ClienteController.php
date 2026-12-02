@@ -52,15 +52,31 @@ class ClienteController extends Controller
         return back()->with('exito', 'Estado del cliente actualizado.');
     }
 
+    public function destroy(Cliente $cliente)
+    {
+        if ($cliente->ventas()->exists()) {
+            return back()->with('error', "No se puede eliminar al cliente {$cliente->codigo} porque tiene ventas registradas. Puedes desactivarlo.");
+        }
+
+        $cliente->delete();
+
+        return back()->with('exito', 'Cliente eliminado.');
+    }
+
     private function validar(Request $request, ?Cliente $cliente = null): array
     {
+        $this->normalizar($request, textos: ['nombre'], telefonos: ['telefono'], documentos: ['ci']);
+
         return $request->validate([
-            'ci' => ['nullable', 'string', 'max:20', Rule::unique('clientes', 'ci')->ignore($cliente)],
-            'nombre' => ['required', 'string', 'max:150'],
-            'telefono' => ['nullable', 'string', 'max:20'],
+            'ci' => ['nullable', 'string', 'max:20', 'regex:'.self::PATRON_CI, Rule::unique('clientes', 'ci')->ignore($cliente)],
+            'nombre' => ['required', 'string', 'min:2', 'max:150', 'regex:'.self::PATRON_TEXTO_NOMBRE],
+            'telefono' => ['nullable', 'string', 'regex:'.self::PATRON_TELEFONO],
         ], [
+            'ci.regex' => 'El CI/NIT debe tener solo dígitos (5 a 15), con complemento opcional.',
             'ci.unique' => 'Ya existe un cliente con ese CI.',
             'nombre.required' => 'El nombre del cliente es obligatorio.',
+            'nombre.regex' => 'El nombre contiene caracteres no permitidos.',
+            'telefono.regex' => 'Teléfono no válido: 7 u 8 dígitos (ej. 71234567 o 4251234).',
         ]);
     }
 }

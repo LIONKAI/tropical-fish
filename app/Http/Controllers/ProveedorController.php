@@ -77,16 +77,27 @@ class ProveedorController extends Controller
 
     private function validar(Request $request, ?Proveedor $proveedor = null): array
     {
+        $this->normalizar($request, textos: ['nombre', 'direccion'], telefonos: ['telefono'], documentos: ['nit_ci']);
+        if (is_string($c = $request->input('correo'))) {
+            $request->merge(['correo' => mb_strtolower(trim($c)) ?: null]);
+        }
+
         return $request->validate([
-            'nit_ci' => ['nullable', 'string', 'max:20', Rule::unique('proveedores', 'nit_ci')->ignore($proveedor)],
-            'nombre' => ['required', 'string', 'max:150'],
-            'telefono' => ['required', 'string', 'max:20'],
+            'nit_ci' => ['nullable', 'string', 'max:20', 'regex:'.self::PATRON_CI, Rule::unique('proveedores', 'nit_ci')->ignore($proveedor)],
+            'nombre' => ['required', 'string', 'min:2', 'max:150', 'regex:'.self::PATRON_TEXTO_NOMBRE],
+            'telefono' => ['required', 'string', 'regex:'.self::PATRON_TELEFONO],
             'correo' => ['nullable', 'email', 'max:100'],
             'direccion' => ['nullable', 'string', 'max:200'],
             'tipo' => ['required', Rule::in(['fijo', 'eventual'])],
         ], [
+            'nit_ci.regex' => 'El NIT/CI debe tener solo dígitos (5 a 15), con complemento opcional.',
             'nit_ci.unique' => 'Ya existe un proveedor con ese NIT/CI.',
+            'nombre.required' => 'Escribe el nombre o razón social del proveedor.',
+            'nombre.regex' => 'El nombre contiene caracteres no permitidos.',
             'telefono.required' => 'El teléfono es obligatorio.',
+            'telefono.regex' => 'Teléfono no válido: 7 u 8 dígitos (ej. 71234567 o 4251234).',
+            'correo.email' => 'Correo no válido (ej. nombre@correo.com).',
+            'tipo.required' => 'Selecciona si el proveedor es fijo o eventual.',
             'tipo.in' => 'El tipo debe ser fijo o eventual.',
         ]);
     }

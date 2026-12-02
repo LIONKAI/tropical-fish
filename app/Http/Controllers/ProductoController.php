@@ -104,21 +104,39 @@ class ProductoController extends Controller
 
     private function validarProducto(Request $request, ?Producto $producto = null): array
     {
+        $this->normalizar($request, textos: ['nombre', 'unidad', 'nota_control'], documentos: ['codigo']);
+        foreach (['precio_venta', 'precio_compra'] as $c) {
+            if (is_string($v = $request->input($c))) {
+                $request->merge([$c => str_replace(',', '.', trim($v))]);
+            }
+        }
+
         return $request->validate([
-            'codigo' => ['required', 'string', 'max:15', Rule::unique('productos', 'codigo')->ignore($producto)],
-            'nombre' => ['required', 'string', 'max:150'],
-            'categoria_id' => ['required', 'exists:categorias,id'],
-            'proveedor_id' => ['nullable', 'exists:proveedores,id'],
-            'precio_venta' => ['required', 'numeric', 'min:0'],
-            'precio_compra' => ['nullable', 'numeric', 'min:0'],
-            'stock_minimo' => ['required', 'integer', 'min:0'],
-            'unidad' => ['required', 'string', 'max:30'],
+            'codigo' => ['required', 'string', 'max:15', 'regex:/^[A-Z0-9][A-Z0-9-]*$/', Rule::unique('productos', 'codigo')->ignore($producto)],
+            'nombre' => ['required', 'string', 'min:2', 'max:150', 'regex:'.self::PATRON_TEXTO_NOMBRE],
+            'categoria_id' => ['required', 'integer', 'exists:categorias,id'],
+            'proveedor_id' => ['nullable', 'integer', Rule::exists('proveedores', 'id')->where('estado', 'activo')],
+            'precio_venta' => ['required', 'numeric', 'min:0', 'max:99999999', 'decimal:0,2'],
+            'precio_compra' => ['nullable', 'numeric', 'min:0', 'max:99999999', 'decimal:0,2'],
+            'stock_minimo' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'unidad' => ['required', 'string', 'max:30', 'regex:/^[\p{L}\p{N} .]+$/u'],
             'control_especial' => ['nullable', 'boolean'],
             'nota_control' => ['nullable', 'string', 'max:200', 'required_if:control_especial,1'],
             'fecha_vencimiento' => ['nullable', 'date'],
         ], [
+            'codigo.required' => 'Escribe el código del producto (ej. ALI-011).',
+            'codigo.regex' => 'El código solo puede tener letras, números y guiones (ej. ALI-011).',
             'codigo.unique' => 'Ya existe un producto con ese código.',
-            'precio_venta.min' => 'El precio no puede ser negativo.',
+            'nombre.required' => 'Escribe el nombre del producto.',
+            'nombre.regex' => 'El nombre contiene caracteres no permitidos.',
+            'categoria_id.required' => 'Selecciona la categoría.',
+            'proveedor_id.exists' => 'El proveedor seleccionado no existe o está inactivo.',
+            'precio_venta.required' => 'Indica el precio de venta.',
+            'precio_venta.min' => 'El precio de venta no puede ser negativo.',
+            'precio_compra.min' => 'El precio de compra no puede ser negativo.',
+            'stock_minimo.min' => 'El stock mínimo no puede ser negativo.',
+            'stock_minimo.integer' => 'El stock mínimo debe ser un número entero.',
+            'unidad.regex' => 'La unidad solo puede tener letras y números (ej. unidad, frasco, bolsa).',
             'nota_control.required_if' => 'Indica la nota de control para un producto regulado.',
         ]);
     }

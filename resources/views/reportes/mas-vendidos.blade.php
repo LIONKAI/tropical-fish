@@ -1,7 +1,8 @@
 @extends('reportes.layout')
 
 @section('titulo', 'Productos más vendidos')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('reportes.index').'">Reportes</a> / <b>Más vendidos</b>')
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('reportes.index').'">Reportes</a> / <b>Más vendidos</b>' !!}@endsection
+@section('icono-reporte', 'podio')
 @section('titulo-reporte', 'Productos más vendidos')
 @section('nota', 'Ranking por unidades vendidas y monto total. Solo ventas registradas (no anuladas).')
 
@@ -23,7 +24,7 @@
             <td><b>{{ $f->codigo }}</b></td>
             <td>{{ $f->nombre }}</td>
             <td>{{ $f->unidades_vendidas }}</td>
-            <td>Bs {{ number_format($f->monto_total, 2) }}</td>
+            <td>Bs {{ number_format($f->monto_total, 2, ',', '.') }}</td>
             <td>{{ $f->numero_ventas }}</td>
         </tr>
         @empty

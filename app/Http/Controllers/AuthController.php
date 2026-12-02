@@ -7,6 +7,7 @@ use App\Models\SolicitudClave;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthController extends Controller
 {
@@ -19,44 +20,62 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    private const MAX_INTENTOS = 5;          // por usuario y equipo
+
+    private const MAX_INTENTOS_EQUIPO = 20;  // por equipo (todas las cuentas)
+
+    private const BLOQUEO_SEGUNDOS = 300;    // 5 minutos
+
     public function login(Request $request)
     {
+        $request->merge(['usuario' => mb_strtolower(trim((string) $request->input('usuario')))]);
         $credenciales = $request->validate([
-            'usuario' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'usuario' => ['required', 'string', 'max:50', 'not_regex:/\s/'],
+            'password' => ['required', 'string', 'max:128'],
         ], [
             'usuario.required' => 'Ingresa tu nombre de usuario.',
+            'usuario.not_regex' => 'El nombre de usuario no lleva espacios.',
+            'usuario.max' => 'El nombre de usuario es demasiado largo.',
             'password.required' => 'Ingresa tu contraseña.',
+            'password.max' => 'La contraseña es demasiado larga.',
         ]);
 
-        // Bloqueo temporal tras varios intentos fallidos (CDU-01)
-        if ($request->session()->get('login_bloqueado_hasta') && now()->lt($request->session()->get('login_bloqueado_hasta'))) {
-            $segundos = now()->diffInSeconds($request->session()->get('login_bloqueado_hasta'));
-            return back()->withErrors(['usuario' => "Demasiados intentos fallidos. Espera {$segundos} segundos e inténtalo de nuevo."])
+        // Bloqueo temporal en el SERVIDOR (CDU-01). Antes se guardaba en la sesión
+        // del navegador y bastaba con borrar las cookies para saltarlo.
+        $llave = 'login|'.$credenciales['usuario'].'|'.$request->ip();
+        $llaveEquipo = 'login-equipo|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($llave, self::MAX_INTENTOS)
+            || RateLimiter::tooManyAttempts($llaveEquipo, self::MAX_INTENTOS_EQUIPO)) {
+            $seg = max(RateLimiter::availableIn($llave), RateLimiter::availableIn($llaveEquipo));
+
+            return back()->with('error', 'Demasiados intentos fallidos. Por seguridad espera '.$this->tiempoLegible($seg).' e inténtalo de nuevo.')
                 ->onlyInput('usuario');
         }
 
         if (! Auth::attempt(['usuario' => $credenciales['usuario'], 'password' => $credenciales['password']], $request->boolean('recordarme'))) {
-            $intentos = $request->session()->increment('login_intentos');
-            if ($intentos >= 5) {
-                $request->session()->put('login_bloqueado_hasta', now()->addMinute());
-                $request->session()->put('login_intentos', 0);
-            }
+            RateLimiter::hit($llave, self::BLOQUEO_SEGUNDOS);
+            RateLimiter::hit($llaveEquipo, self::BLOQUEO_SEGUNDOS);
+            $quedan = max(0, self::MAX_INTENTOS - RateLimiter::attempts($llave));
+            $aviso = $quedan > 0
+                ? " Te quedan {$quedan} intento(s) antes del bloqueo temporal."
+                : ' Por seguridad, el acceso quedó bloqueado 5 minutos.';
 
-            return back()->withErrors(['usuario' => 'Usuario o contraseña incorrectos.'])
-                ->onlyInput('usuario');
+            // Mismo mensaje exista o no el usuario: no se revela qué cuentas existen
+            return back()->with('error', 'Usuario o contraseña incorrectos.'.$aviso)->onlyInput('usuario');
         }
 
         $usuario = Auth::user();
 
         if (! $usuario->estaActivo()) {
             Auth::logout();
-            return back()->withErrors(['usuario' => 'Tu cuenta está desactivada. Contacta al administrador.'])
-                ->onlyInput('usuario');
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->with('error', 'Tu cuenta está desactivada. Contacta al administrador.')->onlyInput('usuario');
         }
 
-        $request->session()->forget(['login_intentos', 'login_bloqueado_hasta']);
-        $request->session()->regenerate();
+        RateLimiter::clear($llave);
+        $request->session()->regenerate(); // evita fijación de sesión
 
         $usuario->update(['ultimo_acceso' => now()]);
 
@@ -69,6 +88,13 @@ class AuthController extends Controller
         ]);
 
         return redirect()->intended(route('inicio'));
+    }
+
+    private function tiempoLegible(int $segundos): string
+    {
+        $segundos = max(1, $segundos);
+
+        return $segundos < 60 ? "{$segundos} segundo(s)" : ((int) ceil($segundos / 60)).' minuto(s)';
     }
 
     public function logout(Request $request)
@@ -89,9 +115,17 @@ class AuthController extends Controller
 
     public function recuperar(Request $request)
     {
-        $request->validate(['usuario' => ['required', 'string']], [
+        $request->merge(['usuario' => mb_strtolower(trim((string) $request->input('usuario')))]);
+        $request->validate(['usuario' => ['required', 'string', 'max:50']], [
             'usuario.required' => 'Ingresa tu nombre de usuario.',
         ]);
+
+        // Límite de solicitudes por equipo (evita llenar la lista del administrador)
+        $llave = 'recuperar|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($llave, 5)) {
+            return back()->with('error', 'Demasiadas solicitudes. Inténtalo de nuevo en unos minutos.')->onlyInput('usuario');
+        }
+        RateLimiter::hit($llave, 600);
 
         $usuario = Usuario::where('usuario', $request->usuario)->first();
 

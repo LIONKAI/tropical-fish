@@ -1,12 +1,11 @@
 @extends('layouts.app')
 
 @section('titulo', 'Entradas de mercadería')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <b>Entradas</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <b>Entradas</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>Entradas de mercadería</h1>
-    <a class="btn btn-primario" href="{{ route('entradas.create') }}">＋ Nueva entrada</a>
+    <a class="btn btn-primario" href="{{ route('entradas.create') }}"><x-icono n="mas" tam="15" /> Nueva entrada</a>
 </div>
 
 <div class="tarjeta">
@@ -40,15 +39,15 @@
                 <td>{{ $e->nro_documento ?? '—' }}</td>
                 <td>{{ $e->usuario->codigo }} {{ $e->usuario->usuario }}</td>
                 <td>{{ $e->items_count }}</td>
-                <td>Bs {{ number_format($e->total, 0) }}</td>
+                <td>Bs {{ number_format($e->total, 0, ',', '.') }}</td>
                 <td><span class="badge badge-{{ $e->estado }}">{{ ucfirst($e->estado) }}</span></td>
                 <td class="acciones">
-                    <a class="btn btn-sm btn-secundario" href="{{ route('entradas.show', $e) }}">Ver detalle</a>
+                    <a class="btn btn-sm btn-secundario btn-icono" href="{{ route('entradas.show', $e) }}" title="Ver detalle" aria-label="Ver detalle"><x-icono n="ver" /></a>
                     @if($e->estaRegistrada())
-                    <a class="btn btn-sm btn-secundario" href="{{ route('entradas.edit', $e) }}">Editar</a>
+                    <a class="btn btn-sm btn-secundario btn-icono" href="{{ route('entradas.edit', $e) }}" title="Editar" aria-label="Editar"><x-icono n="editar" /></a>
                     <form class="acciones-form" method="POST" action="{{ route('entradas.anular', $e) }}" data-confirm="¿Anular la entrada {{ $e->codigo }}? El stock se revertirá.">
                         @csrf
-                        <button class="btn btn-sm btn-peligro">Anular</button>
+                        <button class="btn btn-sm btn-peligro btn-icono" title="Anular" aria-label="Anular"><x-icono n="anular" /></button>
                     </form>
                     @endif
                 </td>
@@ -59,6 +58,7 @@
         </tbody>
     </table>
     <div class="paginacion">{{ $entradas->links() }}</div>
+        <div class="leyenda"><span><x-icono n="ver" /> Ver detalle</span><span><x-icono n="editar" /> Editar (cabecera y líneas)</span><span><x-icono n="anular" /> Anular (revierte el stock; las entradas no se borran)</span></div>
     <p style="margin-top:14px; font-size:12px; color:var(--texto-suave);">
         Cada entrada suma automáticamente las cantidades al stock. Los peces se registran como lote.
     </p>

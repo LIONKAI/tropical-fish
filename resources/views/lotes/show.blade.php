@@ -1,15 +1,14 @@
 @extends('layouts.app')
 
 @section('titulo', $lote->codigo)
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('lotes.index').'">Lotes</a> / <b>'.$lote->codigo.'</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('lotes.index').'">Lotes</a> / <b>'.$lote->codigo.'</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>Lote {{ $lote->codigo }} <span class="badge badge-{{ $lote->estado }}">{{ str_replace('_',' ',ucfirst($lote->estado)) }}</span></h1>
     <div style="display:flex; gap:8px;">
-        <a class="btn btn-secundario" href="{{ route('lotes.index') }}">Volver</a>
+        <a class="btn btn-secundario" href="{{ route('lotes.index') }}"><x-icono n="volver" tam="15" /> Volver</a>
         @if(auth()->user()->esAdministrador())
-        <a class="btn btn-secundario" href="{{ route('lotes.edit', $lote) }}">Editar</a>
+        <a class="btn btn-secundario" href="{{ route('lotes.edit', $lote) }}"><x-icono n="editar" tam="15" /> Editar</a>
         @endif
     </div>
 </div>
@@ -25,7 +24,7 @@
             <tr><td style="color:var(--texto-suave)">Unidades retiradas</td><td>{{ $lote->total_retirado }}</td></tr>
             <tr><td style="color:var(--texto-suave)">Disponibles</td><td><b>{{ $lote->disponibles() }}</b></td></tr>
             @if($lote->precio_compra)
-            <tr><td style="color:var(--texto-suave)">Precio de compra</td><td>Bs {{ number_format($lote->precio_compra, 2) }}</td></tr>
+            <tr><td style="color:var(--texto-suave)">Precio de compra</td><td>Bs {{ number_format($lote->precio_compra, 2, ',', '.') }}</td></tr>
             @endif
             @if($lote->observaciones)
             <tr><td style="color:var(--texto-suave)">Observaciones</td><td>{{ $lote->observaciones }}</td></tr>
@@ -68,7 +67,7 @@
             <div class="fila">
                 <div class="campo">
                     <label for="cantidad">Cantidad (máx. {{ $lote->disponibles() }}) *</label>
-                    <input type="number" name="cantidad" min="1" max="{{ $lote->disponibles() }}" required>
+                    <input type="number" name="cantidad" step="1" data-msg-required="Indica cuántas unidades se retiran." data-msg-max="No puedes retirar más de las unidades disponibles del lote." min="1" max="{{ $lote->disponibles() }}" required>
                 </div>
                 <div class="campo">
                     <label for="observacion">Observación</label>
@@ -80,7 +79,7 @@
 
         <h3 style="font-size:14px; margin:20px 0 8px;">Historial de retiros</h3>
         <table class="tabla">
-            <thead><tr><th>Fecha</th><th>Cantidad</th><th>Registrado por</th><th>Observación</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Cantidad</th><th>Registrado por</th><th>Observación</th>@if(auth()->user()->esAdministrador())<th class="acciones">Acciones</th>@endif</tr></thead>
             <tbody>
                 @forelse($lote->retiros as $r)
                 <tr>
@@ -88,9 +87,18 @@
                     <td>{{ $r->cantidad }}</td>
                     <td>{{ $r->usuario->usuario }}</td>
                     <td>{{ $r->observacion ?? '—' }}</td>
+                    @if(auth()->user()->esAdministrador())
+                    <td class="acciones">
+                        <a class="btn btn-sm btn-secundario btn-icono" href="{{ route('lotes.retiros.edit', [$lote, $r]) }}" title="Editar" aria-label="Editar"><x-icono n="editar" /></a>
+                        <form class="acciones-form" method="POST" action="{{ route('lotes.retiros.destroy', [$lote, $r]) }}" data-confirm="¿Eliminar este retiro? Las {{ $r->cantidad }} unidades volverán al stock.">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-peligro btn-icono" title="Eliminar" aria-label="Eliminar"><x-icono n="eliminar" /></button>
+                        </form>
+                    </td>
+                    @endif
                 </tr>
                 @empty
-                <tr><td colspan="4" class="vacio">Sin retiros registrados</td></tr>
+                <tr><td colspan="5" class="vacio">Sin retiros registrados</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -104,33 +112,33 @@
             <div class="fila">
                 <div class="campo">
                     <label for="fecha_inicio">Fecha inicio *</label>
-                    <input type="date" name="fecha_inicio" value="{{ now()->toDateString() }}" required>
+                    <input type="date" name="fecha_inicio" max="{{ now()->toDateString() }}" data-no-futuro required value="{{ now()->toDateString() }}" required>
                 </div>
                 <div class="campo">
                     <label for="fecha_fin">Fecha fin</label>
-                    <input type="date" name="fecha_fin">
+                    <input type="date" name="fecha_fin" data-despues-de="fecha_inicio" data-msg-despues="La fecha de fin no puede ser anterior a la de inicio.">
                 </div>
             </div>
             <div class="fila">
                 <div class="campo">
                     <label for="producto">Producto aplicado *</label>
-                    <input type="text" name="producto" placeholder="Ej: Azul de metileno" required>
+                    <input type="text" name="producto" maxlength="150" data-msg-required="Indica el producto aplicado." placeholder="Ej: Azul de metileno" required>
                 </div>
                 <div class="campo">
                     <label for="dosis">Dosis</label>
-                    <input type="text" name="dosis" placeholder="Ej: 2 gotas/L">
+                    <input type="text" name="dosis" maxlength="100" placeholder="Ej: 2 gotas/L">
                 </div>
             </div>
             <div class="campo">
                 <label for="sintomas">Síntomas</label>
-                <input type="text" name="sintomas" placeholder="Ej: aletas pegadas, manchas blancas">
+                <input type="text" name="sintomas" maxlength="1000" placeholder="Ej: aletas pegadas, manchas blancas">
             </div>
             <button class="btn btn-primario" type="submit">Registrar tratamiento</button>
         </form>
         @endif
 
         <table class="tabla" style="margin-top:16px;">
-            <thead><tr><th>Inicio</th><th>Fin</th><th>Síntomas</th><th>Producto</th><th>Dosis</th></tr></thead>
+            <thead><tr><th>Inicio</th><th>Fin</th><th>Síntomas</th><th>Producto</th><th>Dosis</th>@if(auth()->user()->esAdministrador())<th class="acciones">Acciones</th>@endif</tr></thead>
             <tbody>
                 @forelse($lote->tratamientos as $t)
                 <tr>
@@ -139,9 +147,18 @@
                     <td>{{ $t->sintomas ?? '—' }}</td>
                     <td>{{ $t->producto }}</td>
                     <td>{{ $t->dosis ?? '—' }}</td>
+                    @if(auth()->user()->esAdministrador())
+                    <td class="acciones">
+                        <a class="btn btn-sm btn-secundario btn-icono" href="{{ route('lotes.tratamientos.edit', [$lote, $t]) }}" title="Editar" aria-label="Editar"><x-icono n="editar" /></a>
+                        <form class="acciones-form" method="POST" action="{{ route('lotes.tratamientos.destroy', [$lote, $t]) }}" data-confirm="¿Eliminar este tratamiento?">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-peligro btn-icono" title="Eliminar" aria-label="Eliminar"><x-icono n="eliminar" /></button>
+                        </form>
+                    </td>
+                    @endif
                 </tr>
                 @empty
-                <tr><td colspan="5" class="vacio">Sin tratamientos registrados</td></tr>
+                <tr><td colspan="6" class="vacio">Sin tratamientos registrados</td></tr>
                 @endforelse
             </tbody>
         </table>

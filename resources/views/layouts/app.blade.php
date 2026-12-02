@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titulo', 'Inicio') · Tropical Fish</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐠</text></svg>">
 </head>
 <body>
@@ -79,29 +79,18 @@
                 <button class="menu-movil" onclick="document.getElementById('sidebar').classList.toggle('abierto')" aria-label="Menú">☰</button>
                 @yield('miga', 'Inicio')
             </div>
-            <div class="usuario">{{ auth()->user()->esAdministrador() ? 'Administrador' : 'Vendedor' }} (<b>{{ auth()->user()->usuario }}</b>)</div>
+            <div class="usuario"><x-icono n="usuario-circulo" tam="17" /><span>{{ auth()->user()->esAdministrador() ? 'Administrador' : 'Vendedor' }} (<b>{{ auth()->user()->usuario }}</b>)</span></div>
         </header>
 
         <main class="pagina">
-            @if(session('exito'))
-                <div class="alerta alerta-exito">{{ session('exito') }}</div>
-            @endif
-            @if(session('error'))
-                <div class="alerta alerta-error">{{ session('error') }}</div>
-            @endif
-            @if($errors->any())
-                <div class="alerta alerta-error">
-                    @foreach($errors->all() as $error)
-                        <div>{{ $error }}</div>
-                    @endforeach
-                </div>
-            @endif
+            @include('partials.alertas')
 
             @yield('contenido')
         </main>
     </div>
 </div>
-<script src="{{ asset('js/app.js') }}"></script>
+@include('partials.datos-formulario')
+<script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

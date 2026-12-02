@@ -1,0 +1,19 @@
+codigo,nombre,categoria,proveedor,precio_venta,stock_minimo
+ALI-011,Alimento Sera Vipan 50g,Alimentos,PRV-0002,38.00,5
+ALI-012,Alimento en pellets Tetra 250ml,Alimentos,PRV-0002,55.00,4
+ALI-013,Artemia deshidratada 20g,Alimentos,PRV-0001,42.00,3
+ALI-014,Alimento para fondo Hikari 50g,Alimentos,PRV-0002,48.00,3
+ACC-041,Bomba de aire 2 salidas,Accesorios,PRV-0001,85.00,3
+ACC-042,Manguera para aire 3m,Accesorios,PRV-0001,12.00,10
+ACC-043,Red para peces mediana,Accesorios,PRV-0001,15.00,5
+ACC-044,Grava natural 5kg,Accesorios,PRV-0002,35.00,4
+ACC-045,Luz LED para acuario 60cm,Accesorios,PRV-0002,180.00,2
+MED-012,Antihongos Sera Mycopur 50ml,Medicamentos,PRV-0003,58.00,3
+MED-013,Sal marina para acuario 1kg,Medicamentos,PRV-0003,25.00,5
+REA-010,Acondicionador de agua 250ml,Reactivos,PRV-0003,40.00,4
+REA-011,Test de amoníaco,Reactivos,PRV-0003,75.00,2
+PLA-002,Planta Elodea (manojo),Plantas,PRV-0004,10.00,6
+PLA-003,Musgo de Java (porción),Plantas,PRV-0004,18.00,4
+PEZ-007,Pez Guppy macho,Peces,PRV-0004,12.00,10
+PEZ-008,Pez Tetra neón,Peces,PRV-0004,8.00,15
+PEZ-009,Pez Corydora,Peces,PRV-0004,20.00,6

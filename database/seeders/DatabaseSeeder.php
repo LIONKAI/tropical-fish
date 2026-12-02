@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             'usuario' => 'vendedor2', 'password' => 'vende123',
             'rol' => 'vendedor', 'estado' => 'inactivo',
         ]);
+        $this->call(AdminSeeder::class); // administrador adicional (propietaria)
 
         // ===== Categorías =====
         $pez = Categoria::create(['nombre' => 'Peces', 'descripcion' => 'Peces ornamentales de agua dulce y marina', 'maneja_lotes' => true]);

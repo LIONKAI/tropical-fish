@@ -1,12 +1,11 @@
 @extends('layouts.app')
 
 @section('titulo', 'Sesiones')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('usuarios.index').'">Usuarios</a> / <b>Sesiones</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('usuarios.index').'">Usuarios</a> / <b>Sesiones</b>' !!}@endsection
 @section('contenido')
 <div class="encabezado-pagina">
     <h1>Registro de sesiones</h1>
-    <a class="btn btn-secundario" href="{{ route('usuarios.index') }}">Volver a usuarios</a>
+    <a class="btn btn-secundario" href="{{ route('usuarios.index') }}"><x-icono n="volver" tam="15" /> Volver a usuarios</a>
 </div>
 
 <div class="tarjeta tabla-responsive">

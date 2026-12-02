@@ -1,12 +1,11 @@
 @extends('layouts.app')
 
 @section('titulo', 'Nueva entrada')
-@section('miga', '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('entradas.index').'">Entradas</a> / <b>Nueva</b>')
-
+@section('miga'){!! '<a href="'.route('inicio').'">Inicio</a> / <a href="'.route('entradas.index').'">Entradas</a> / <b>Nueva</b>' !!}@endsection
 @section('contenido')
 <div class="tarjeta">
     <h2>Nueva entrada de mercadería</h2>
-    <form method="POST" action="{{ route('entradas.store') }}" id="form-entrada">
+    <form method="POST" action="{{ route('entradas.store') }}" id="form-entrada" data-form-principal>
         @csrf
         <div class="fila">
             <div class="campo">
@@ -15,7 +14,7 @@
             </div>
             <div class="campo">
                 <label for="proveedor_id">Proveedor *</label>
-                <select id="proveedor_id" name="proveedor_id" required>
+                <select id="proveedor_id" name="proveedor_id" data-msg-required="Selecciona el proveedor." required>
                     <option value="">— Selecciona —</option>
                     @foreach($proveedores as $p)
                     <option value="{{ $p->id }}" @selected(old('proveedor_id') == $p->id)>{{ $p->codigo }} {{ $p->nombre }}</option>
@@ -24,7 +23,7 @@
             </div>
             <div class="campo">
                 <label for="nro_documento">N° documento</label>
-                <input type="text" id="nro_documento" name="nro_documento" value="{{ old('nro_documento') }}" placeholder="Ej: F-001245">
+                <input type="text" id="nro_documento" name="nro_documento" maxlength="50" value="{{ old('nro_documento') }}" placeholder="Ej: F-001245">
             </div>
         </div>
 
@@ -42,7 +41,7 @@
                 </tr>
             </tfoot>
         </table>
-        <button type="button" class="btn btn-secundario btn-sm" id="agregar-item" style="margin-top:10px;">＋ Agregar producto</button>
+        <button type="button" class="btn btn-secundario btn-sm" id="agregar-item" style="margin-top:10px;"><x-icono n="mas" tam="15" /> Agregar producto</button>
 
         <div style="display:flex; gap:10px; margin-top:20px;">
             <button class="btn btn-primario" type="submit">Registrar entrada</button>
@@ -55,15 +54,15 @@
 <template id="tpl-item">
     <tr>
         <td>
-            <select name="items[IDX][producto_id]" class="item-producto" required>
+            <select name="items[IDX][producto_id]" data-msg-required="Selecciona el producto." class="item-producto" required>
                 <option value="">— Selecciona —</option>
                 @foreach($productos as $p)
                 <option value="{{ $p->id }}">{{ $p->codigo }} {{ $p->nombre }}</option>
                 @endforeach
             </select>
         </td>
-        <td><input type="number" name="items[IDX][cantidad]" class="item-cantidad" min="1" value="1" required style="width:80px;"></td>
-        <td><input type="number" name="items[IDX][precio_compra]" class="item-precio" min="0" step="0.01" value="0" required style="width:110px;"></td>
+        <td><input type="number" name="items[IDX][cantidad]" step="1" max="100000" data-msg-min="La cantidad debe ser al menos 1." class="item-cantidad" min="1" value="1" required style="width:80px;"></td>
+        <td><input type="number" name="items[IDX][precio_compra]" max="99999999" data-msg-min="El precio no puede ser negativo." class="item-precio" min="0" step="0.01" value="0" required style="width:110px;"></td>
         <td class="item-subtotal">Bs 0.00</td>
         <td><button type="button" class="btn btn-sm btn-peligro quitar-item">✕</button></td>
     </tr>

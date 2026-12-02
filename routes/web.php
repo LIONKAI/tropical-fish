@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EntradaController;
@@ -80,6 +81,22 @@ Route::middleware('auth')->group(function () {
         Route::put('/lotes/{lote}', [LoteController::class, 'update'])->name('lotes.update');
         Route::delete('/lotes/{lote}', [LoteController::class, 'destroy'])->name('lotes.destroy');
         Route::post('/lotes/{lote}/tratamientos', [LoteController::class, 'registrarTratamiento'])->name('lotes.tratamientos.store');
+        Route::get('/lotes/{lote}/tratamientos/{tratamiento}/editar', [LoteController::class, 'editarTratamiento'])->name('lotes.tratamientos.edit');
+        Route::put('/lotes/{lote}/tratamientos/{tratamiento}', [LoteController::class, 'actualizarTratamiento'])->name('lotes.tratamientos.update');
+        Route::delete('/lotes/{lote}/tratamientos/{tratamiento}', [LoteController::class, 'eliminarTratamiento'])->name('lotes.tratamientos.destroy');
+        Route::get('/lotes/{lote}/retiros/{retiro}/editar', [LoteController::class, 'editarRetiro'])->name('lotes.retiros.edit');
+        Route::put('/lotes/{lote}/retiros/{retiro}', [LoteController::class, 'actualizarRetiro'])->name('lotes.retiros.update');
+        Route::delete('/lotes/{lote}/retiros/{retiro}', [LoteController::class, 'eliminarRetiro'])->name('lotes.retiros.destroy');
+
+        Route::get('/ventas/{venta}/editar', [VentaController::class, 'edit'])->name('ventas.edit');
+        Route::put('/ventas/{venta}', [VentaController::class, 'update'])->name('ventas.update');
+
+        Route::get('/categorias', [CategoriaController::class, 'index'])->name('categorias.index');
+        Route::post('/categorias', [CategoriaController::class, 'store'])->name('categorias.store');
+        Route::get('/categorias/{categoria}/editar', [CategoriaController::class, 'edit'])->name('categorias.edit');
+        Route::put('/categorias/{categoria}', [CategoriaController::class, 'update'])->name('categorias.update');
+        Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy'])->name('categorias.destroy');
+        Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->name('clientes.destroy');
         Route::post('/lotes/{lote}/estado', [LoteController::class, 'cambiarEstado'])->name('lotes.estado');
 
         // Reportes (solo administrador según el modelo de casos de uso)

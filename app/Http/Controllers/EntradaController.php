@@ -7,6 +7,7 @@ use App\Models\Producto;
 use App\Models\Proveedor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class EntradaController extends Controller
 {
@@ -112,6 +113,16 @@ class EntradaController extends Controller
 
         $datos = $this->validar($request);
 
+        // Revertir las líneas anteriores no puede dejar stock negativo (unidades ya vendidas)
+        $nuevas = collect($datos['items'])->groupBy('producto_id')->map(fn ($g) => $g->sum('cantidad'));
+        foreach ($entrada->detalles->groupBy('producto_id') as $productoId => $lineas) {
+            $producto = $lineas->first()->producto;
+            $saldo = $producto->stock_actual - $lineas->sum('cantidad') + ($nuevas[$productoId] ?? 0);
+            if ($saldo < 0) {
+                return back()->withInput()->with('error', "No se puede guardar: el producto {$producto->codigo} quedaría con stock negativo ({$saldo}); parte de esas unidades ya se vendió.");
+            }
+        }
+
         try {
             DB::transaction(function () use ($datos, $entrada) {
                 // Revertir el stock de las líneas anteriores
@@ -178,17 +189,40 @@ class EntradaController extends Controller
 
     private function validar(Request $request): array
     {
+        $this->normalizar($request, textos: ['nro_documento']);
+        $items = collect((array) $request->input('items', []))->map(function ($it) {
+            if (is_array($it) && isset($it['precio_compra']) && is_string($it['precio_compra'])) {
+                $it['precio_compra'] = str_replace(',', '.', trim($it['precio_compra']));
+            }
+
+            return $it;
+        })->all();
+        $request->merge(['items' => $items]);
+
         return $request->validate([
-            'fecha' => ['required', 'date'],
-            'proveedor_id' => ['required', 'exists:proveedores,id'],
+            'fecha' => ['required', 'date', 'before_or_equal:now'],
+            'proveedor_id' => ['required', 'integer', Rule::exists('proveedores', 'id')->where('estado', 'activo')],
             'nro_documento' => ['nullable', 'string', 'max:50'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.producto_id' => ['required', 'exists:productos,id'],
-            'items.*.cantidad' => ['required', 'integer', 'min:1'],
-            'items.*.precio_compra' => ['required', 'numeric', 'min:0'],
+            'items.*.producto_id' => ['required', 'integer', 'exists:productos,id', function ($attr, $valor, $fail) {
+                if (Producto::where('id', $valor)->whereHas('categoria', fn ($q) => $q->where('maneja_lotes', true))->exists()) {
+                    $fail('Los peces no entran como mercadería: regístralos en Lotes de peces.');
+                }
+            }],
+            'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
+            'items.*.precio_compra' => ['required', 'numeric', 'min:0', 'max:99999999', 'decimal:0,2'],
         ], [
+            'fecha.before_or_equal' => 'La fecha de la entrada no puede ser futura.',
+            'proveedor_id.required' => 'Selecciona el proveedor.',
+            'proveedor_id.exists' => 'El proveedor seleccionado no existe o está inactivo.',
             'items.required' => 'Agrega al menos un producto a la entrada.',
             'items.min' => 'Agrega al menos un producto a la entrada.',
+            'items.*.producto_id.required' => 'Selecciona el producto.',
+            'items.*.cantidad.required' => 'Indica la cantidad.',
+            'items.*.cantidad.min' => 'La cantidad debe ser al menos 1.',
+            'items.*.cantidad.integer' => 'La cantidad debe ser un número entero.',
+            'items.*.precio_compra.required' => 'Indica el precio de compra.',
+            'items.*.precio_compra.min' => 'El precio no puede ser negativo.',
         ]);
     }
 
